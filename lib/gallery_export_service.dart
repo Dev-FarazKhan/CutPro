@@ -70,6 +70,18 @@ class GalleryExportService {
         ];
     }
 
+    // Apply saturation to the preset matrix, using the same RGB weights
+    // in preview and FFmpeg. Keep the alpha channel unchanged.
+    final sat = adj.saturation.clamp(0.0, 2.0).toDouble();
+    final source = List<double>.of(matrix);
+    for (var col = 0; col < 5; col++) {
+      final luminance = 0.2126 * source[col] +
+          0.7152 * source[5 + col] + 0.0722 * source[10 + col];
+      for (var row = 0; row < 3; row++) {
+        matrix[row * 5 + col] = sat * source[row * 5 + col] +
+            (1 - sat) * luminance;
+      }
+    }
     final brightnessOffset = (adj.brightness + adj.exposure) * 80;
     final contrastFactor = adj.contrast.clamp(0.4, 2.0);
     final scaled = List<double>.of(matrix);
@@ -83,7 +95,8 @@ class GalleryExportService {
 
   static String? _colorFilter(EditorProjectState project) {
     if (project.filterPreset == 'None' && project.adjustments.brightness == 0 &&
-        project.adjustments.contrast == 1 && project.adjustments.exposure == 0) {
+        project.adjustments.contrast == 1 && project.adjustments.exposure == 0 &&
+        project.adjustments.saturation == 1) {
       return null;
     }
     final m = colorMatrix(project);
@@ -113,8 +126,8 @@ class GalleryExportService {
           project.audioTracks.isNotEmpty ||
           !const ['None','Vivid','Warm','Cool','B&W','Vintage'].contains(project.filterPreset) ||
           project.effectPreset != 'None' || project.backgroundBlur != 0 ||
-          ![a.brightness,a.contrast,a.exposure].every((v) => v.isFinite) ||
-          a.saturation != 1 || a.vignette != 0 || a.blurSigma != 0 ||
+          ![a.brightness,a.contrast,a.exposure,a.saturation].every((v) => v.isFinite) ||
+          a.saturation < 0 || a.saturation > 2 || a.vignette != 0 || a.blurSigma != 0 ||
           project.clips.any((c) => c.isFrozen || c.isReversed ||
             c.cropLeft != 0 ||
             c.cropRight != 0 || c.cropTop != 0 || c.cropBottom != 0 ||

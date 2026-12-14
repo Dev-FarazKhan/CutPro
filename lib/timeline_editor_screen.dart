@@ -1817,55 +1817,36 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
         );
 
       case TimelineTool.adjust:
-        return Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Row(
-              children: [
-                const SizedBox(
-                    width: 68,
-                    child: Text('Brightness', style: TextStyle(fontSize: 11))),
-                Expanded(
-                  child: Slider(
-                    value:
-                    _state.adjustments.brightness.clamp(-0.5, 0.5).toDouble(),
-                    min: -0.5,
-                    max: 0.5,
-                    activeColor: _accentCyan,
-                    onChanged: (v) => _commitState(
-                      _state.copyWith(
-                          adjustments:
-                          _state.adjustments.copyWith(brightness: v)),
-                      recordUndo: false,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            Row(
-              children: [
-                const SizedBox(
-                    width: 68,
-                    child: Text('Contrast', style: TextStyle(fontSize: 11))),
-                Expanded(
-                  child: Slider(
-                    value:
-                    _state.adjustments.contrast.clamp(0.5, 1.8).toDouble(),
-                    min: 0.5,
-                    max: 1.8,
-                    activeColor: _accentCyan,
-                    onChanged: (v) => _commitState(
-                      _state.copyWith(
-                          adjustments:
-                          _state.adjustments.copyWith(contrast: v)),
-                      recordUndo: false,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        );
+        Widget adjustment(String title, double value, double min, double max,
+            ColorAdjustments Function(double) update) {
+          return Row(children: [
+            SizedBox(width: 72, child: Text(title,
+                style: const TextStyle(fontSize: 11))),
+            Expanded(child: Slider(
+              value: value.clamp(min, max).toDouble(),
+              min: min, max: max, activeColor: _accentCyan,
+              onChangeStart: (_) => _flushGesture(),
+              onChangeEnd: (_) => _flushGesture(),
+              onChanged: (v) => _commitState(
+                _state.copyWith(adjustments: update(v)), recordUndo: false),
+            )),
+            SizedBox(width: 40, child: Text(value.toStringAsFixed(2),
+                style: const TextStyle(fontSize: 10))),
+          ]);
+        }
+        return ListView(children: [
+          adjustment('Brightness', _state.adjustments.brightness, -.5, .5,
+              (v) => _state.adjustments.copyWith(brightness: v)),
+          adjustment('Contrast', _state.adjustments.contrast, .5, 1.8,
+              (v) => _state.adjustments.copyWith(contrast: v)),
+          adjustment('Saturation', _state.adjustments.saturation, 0, 2,
+              (v) => _state.adjustments.copyWith(saturation: v)),
+          adjustment('Exposure', _state.adjustments.exposure, -.5, .5,
+              (v) => _state.adjustments.copyWith(exposure: v)),
+          TextButton(onPressed: () => _commitState(_state.copyWith(
+              adjustments: const ColorAdjustments())),
+              child: const Text('Reset adjustments')),
+        ]);
 
       case TimelineTool.transitions:
         if (clip == null) return const SizedBox.shrink();
