@@ -384,7 +384,16 @@ class _StarterTemplateLibraryState extends State<StarterTemplateLibrary> {
             final favorite = _favorites.contains(template.sampleSlug);
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(10), child: Stack(fit: StackFit.expand, children: [
-                Image.asset('assets/templates/posters/${template.sampleSlug}.jpg', fit: BoxFit.cover),
+                ColoredBox(
+                  color: Colors.black,
+                  child: Image.asset(
+                    'assets/templates/posters/${template.sampleSlug}.jpg',
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) => const Center(
+                      child: Icon(Icons.movie_outlined, color: Colors.white70),
+                    ),
+                  ),
+                ),
                 Material(color: Colors.transparent, child: InkWell(
                   onTap: _busy ? null : () => _preview(template),
                   child: const Center(child: DecoratedBox(
