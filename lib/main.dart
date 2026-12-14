@@ -300,6 +300,17 @@ class _ProjectsHomeScreenState extends State<ProjectsHomeScreen> {
 
   // ---- Search + sort for the project list ----
 
+  List<EditorProjectState> get _recentProjects {
+    final sorted = List<EditorProjectState>.of(_projects);
+    final epoch = DateTime.fromMillisecondsSinceEpoch(0);
+    sorted.sort((a, b) {
+      final byDate = (b.lastModified ?? b.createdAt ?? epoch)
+          .compareTo(a.lastModified ?? a.createdAt ?? epoch);
+      return byDate == 0 ? a.id.compareTo(b.id) : byDate;
+    });
+    return sorted;
+  }
+
   List<EditorProjectState> get _visibleProjects {
     final q = _searchQuery.trim().toLowerCase();
     final list = _projects
@@ -528,7 +539,7 @@ class _ProjectsHomeScreenState extends State<ProjectsHomeScreen> {
               ),
             ),
           ),
-        ...(projectsOnly ? _visibleProjects : _projects.take(4)).map((p) {
+        ...(projectsOnly ? _visibleProjects : _recentProjects.take(4)).map((p) {
           final sec = (p.totalTimelineMs / 1000).toStringAsFixed(1);
           final missing = VideoTimeline(p).spans.any((span) =>
               span.path.isEmpty || !File(span.path).existsSync());
@@ -565,7 +576,7 @@ class _ProjectsHomeScreenState extends State<ProjectsHomeScreen> {
               subtitle: Text(
                 missing
                     ? 'Source video missing'
-                    : '${sec}s • ${p.aspectRatioLabel} • ${p.filterPreset}${p.savedGalleryPath != null ? ' • Saved to Gallery' : ''}',
+                    : '${sec}s • ${p.aspectRatioLabel}${p.filterPreset == 'None' ? '' : ' • ${p.filterPreset}'}${p.savedGalleryPath != null ? ' • Saved to Gallery' : ''}',
                 style: TextStyle(
                   fontSize: 11.5,
                   color: missing ? CP.warning : CP.librarySecondaryInk,
