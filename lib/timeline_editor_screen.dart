@@ -4511,6 +4511,15 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
 
       case TimelineTool.transitions:
         if (clip == null) return const SizedBox.shrink();
+        if (_selectedClipIndex == 0) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Text(
+              'Transitions connect two clips. Add another clip and select it to choose a transition.',
+              style: TextStyle(color: CP.textMed, fontSize: 12),
+            ),
+          );
+        }
         final selected = clip.transitionIn == 'Fade' ? 'Dip to black' : clip.transitionIn;
         return Column(children: [
           Row(children: [
