@@ -6,6 +6,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('blank initial cue cannot be applied until text is entered', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: CP.theme,
+      home: const AutoCaptionReviewScreen(
+        data: OfflineCaptionData([], 0),
+        layers: [TextLayerItem(id: 'blank', text: ' ', startMs: 0, endMs: 500,
+          isCaption: true)],
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Apply captions (0)'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('blank')), 'Hello');
+    await tester.pumpAndSettle();
+    expect(find.text('Apply captions (1)'), findsOneWidget);
+  });
+
   testWidgets('caption review preserves Urdu direction and timing on apply', (tester) async {
     tester.view.physicalSize = const Size(360, 720);
     tester.view.devicePixelRatio = 1;
@@ -49,7 +65,7 @@ void main() {
     expect(find.text('0:00.385 – 0:01.915'), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('b')), ' ');
     await tester.tap(find.text('Aqua'));
-    await tester.tap(find.text('Apply captions'));
+    await tester.tap(find.text('Apply captions (1)'));
     await tester.pumpAndSettle();
     final result = applied!;
     expect(result.replacedIds, isEmpty);
@@ -99,13 +115,13 @@ void main() {
       await tester.tap(find.text('Open review'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const ValueKey('asr_2_0')), 'Edited cue');
-      await tester.tap(find.text('Apply captions'));
+      await tester.tap(find.text('Apply captions (1)'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Back to review'));
       await tester.pumpAndSettle();
       expect(applied, isNull);
       expect(find.text('Edited cue'), findsWidgets);
-      await tester.tap(find.text('Apply captions'));
+      await tester.tap(find.text('Apply captions (1)'));
       await tester.pumpAndSettle();
       await tester.tap(find.text(replace ? 'Replace overlaps' : 'Keep both'));
       await tester.pumpAndSettle();
