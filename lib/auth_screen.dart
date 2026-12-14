@@ -3,6 +3,7 @@ import 'dart:async';
 import 'registration_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'theme.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 /// Prevents RootGate from navigating to Home while Google or Email authentication is in progress.
@@ -281,7 +282,7 @@ class _AuthScreenState extends State<AuthScreen> {
       prefixIcon: Icon(icon, size: 20, color: Colors.white60),
       suffixIcon: suffix,
       filled: true,
-      fillColor: const Color(0xFF14161D),
+      fillColor: CP.surface,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(color: Colors.white12),
@@ -292,7 +293,7 @@ class _AuthScreenState extends State<AuthScreen> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFF22D3EE), width: 1.5),
+        borderSide: const BorderSide(color: CP.primary, width: 1.5),
       ),
     );
   }
@@ -303,7 +304,7 @@ class _AuthScreenState extends State<AuthScreen> {
     final isReset = _mode == _AuthMode.resetPassword;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0B0E),
+      backgroundColor: CP.bg,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -321,9 +322,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       margin: const EdgeInsets.symmetric(horizontal: 150),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(16),
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF22D3EE), Color(0xFF00E5A8)],
-                        ),
+                        gradient: CP.brandGradient,
                       ),
                       child: const Icon(
                         Icons.content_cut_rounded,
@@ -359,7 +358,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       Container(
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF14161D),
+                          color: CP.surface,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Row(
@@ -501,7 +500,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         children: [
                           Checkbox(
                             value: _acceptTerms,
-                            activeColor: const Color(0xFF22D3EE),
+                            activeColor: CP.primary,
                             onChanged: (v) =>
                                 setState(() => _acceptTerms = v ?? false),
                           ),
@@ -528,14 +527,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
                     SizedBox(
                       height: 48,
-                      child: FilledButton(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFF22D3EE),
-                          foregroundColor: Colors.black,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
+                      child: BrandButton(
                         onPressed: _isLoading ? null : _submitEmailAuth,
                         child: _isLoading
                             ? const SizedBox(
@@ -543,7 +535,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           height: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2.2,
-                            color: Colors.black,
+                            color: Colors.white,
                           ),
                         )
                             : Text(
@@ -564,7 +556,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         height: 48,
                         child: OutlinedButton(
                           style: OutlinedButton.styleFrom(
-                            backgroundColor: const Color(0xFF14161D),
+                            backgroundColor: CP.surface,
                             side: const BorderSide(color: Colors.white24),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
@@ -575,7 +567,7 @@ class _AuthScreenState extends State<AuthScreen> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               const Icon(Icons.g_mobiledata,
-                                  size: 28, color: Color(0xFF22D3EE)),
+                                  size: 28, color: CP.primary),
                               const SizedBox(width: 6),
                               Text(
                                 isSignUp
@@ -594,10 +586,10 @@ class _AuthScreenState extends State<AuthScreen> {
                       TextButton.icon(
                         onPressed: _isLoading ? null : _continueAsGuest,
                         icon: const Icon(Icons.bolt,
-                            size: 18, color: Color(0xFF00E5A8)),
+                            size: 18, color: CP.secondary),
                         label: const Text(
                           'Continue as Guest',
-                          style: TextStyle(color: Color(0xFF00E5A8)),
+                          style: TextStyle(color: CP.secondary),
                         ),
                       ),
                     ] else ...[
@@ -627,7 +619,7 @@ class _AuthScreenState extends State<AuthScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
-          color: active ? const Color(0xFF22D3EE) : Colors.transparent,
+          color: active ? CP.primary : Colors.transparent,
           borderRadius: BorderRadius.circular(9),
         ),
         alignment: Alignment.center,

@@ -1,9 +1,7 @@
 import 'dart:io';
-import 'package:file_picker/file_picker.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
-import 'package:video_player/video_player.dart';
 import 'auth_screen.dart';
 import 'registration_service.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -11,6 +9,10 @@ import 'editor_models.dart';
 import 'project_store.dart'; // CHANGE: safe save/load of projects
 import 'theme.dart'; // CHANGE: central CutPro theme / design tokens
 import 'timeline_editor_screen.dart';
+import 'media_import_screen.dart';
+import 'timeline_media.dart';
+import 'video_timeline.dart';
+import 'starter_templates.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -128,10 +130,8 @@ class ProjectsHomeScreen extends StatefulWidget {
 }
 
 class _ProjectsHomeScreenState extends State<ProjectsHomeScreen> {
-  // CHANGE: hero card gradient colors (teal/cyan family instead of purple).
-  static const Color _heroA = Color(0xFF0891B2);
-  static const Color _heroB = Color(0xFF0E7490);
-  static const Color _heroC = Color(0xFF083344);
+  final _projectMedia = TimelineMedia();
+  bool _projectsLoading = true;
 
   final List<EditorProjectState> _projects = [];
 
@@ -147,6 +147,12 @@ class _ProjectsHomeScreenState extends State<ProjectsHomeScreen> {
     _loadSavedProjects();
   }
 
+  @override
+  void dispose() {
+    _projectMedia.dispose();
+    super.dispose();
+  }
+
   // CHANGE: all saving/loading now goes through ProjectStore, which writes
   // EVERY project field (overlays, audio, color adjustments, keyframes...),
   // uses atomic writes and keeps a backup file.
@@ -156,13 +162,24 @@ class _ProjectsHomeScreenState extends State<ProjectsHomeScreen> {
     final loaded = await _store.loadAll();
     if (!mounted) return;
     setState(() {
+      _projectsLoading = false;
       _projects
         ..clear()
         ..addAll(loaded);
     });
   }
 
-  Future<void> _persistProjects() => _store.saveAll(_projects);
+  Future<void> _persistProjects() async {
+    try {
+      await _store.saveAll(_projects);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Project save failed. Check available storage.')),
+      );
+      }
+    }
+  }
 
   /// Called by the editor while the user edits (autosave).
   void _onEditorAutoSave(EditorProjectState state) {
@@ -307,95 +324,57 @@ class _ProjectsHomeScreenState extends State<ProjectsHomeScreen> {
     return list;
   }
 
-  Future<void> _createProjectFromVideo({
-    TimelineTool initialTool = TimelineTool.edit,
-  }) async {
+  Future<void> _createProjectFromVideo({TimelineTool initialTool = TimelineTool.edit}) async {
     if (_isCreating) return;
     setState(() => _isCreating = true);
-
     try {
-      final result = await FilePicker.pickFiles(type: FileType.video);
-      // CHANGE: check `mounted` separately so we never call setState on a
-      // disposed widget.
-      if (!mounted) return;
-      if (result.isEmpty) {
-        setState(() => _isCreating = false);
-        return;
-      }
-
-      final picked = result.first;
-      final path = picked.path ?? '';
-      int durationMs = 15000;
-
-      if (path.isNotEmpty) {
-        final file = File(path);
-        if (await file.exists()) {
-          final probe = VideoPlayerController.file(file);
-          try {
-            await probe.initialize();
-            final d = probe.value.duration.inMilliseconds;
-            if (d > 0) durationMs = d;
-          } catch (_) {}
-          await probe.dispose();
-        }
-      }
-
-      final cleanTitle = picked.name.contains('.')
-          ? picked.name.substring(0, picked.name.lastIndexOf('.'))
-          : picked.name;
-
-      final newProject = EditorProjectState(
-        id: 'proj_${DateTime.now().millisecondsSinceEpoch}',
-        title: cleanTitle.trim().isEmpty ? 'New CutPro Edit' : cleanTitle.trim(),
-        videoPath: path,
-        rawVideoDurationMs: durationMs,
-        aspectRatioLabel: _selectedRatio.label,
-        resolution: '1080p',
-        fps: 60,
+      final clips = await pickCutProClips(context);
+      if (!mounted || clips == null || clips.isEmpty) return;
+      final now = DateTime.now();
+      final id = now.microsecondsSinceEpoch;
+      final first = clips.first;
+      final title = first.name.replaceFirst(RegExp(r'\.[a-zA-Z0-9]{1,8}$'), '').trim();
+      final project = EditorProjectState(
+        id: 'proj_$id', title: title.isEmpty ? 'Untitled project' : title,
+        videoPath: first.path, rawVideoDurationMs: first.durationMs,
+        aspectRatioLabel: _selectedRatio.label, resolution: '1080p', fps: 60,
         clips: [
-          VideoClipSegment(
-            id: 'clip_${DateTime.now().millisecondsSinceEpoch}',
-            label: cleanTitle.trim().isEmpty ? 'Clip 1' : cleanTitle.trim(),
-            sourceStartMs: 0,
-            sourceEndMs: durationMs,
-          ),
+          for (final (index, item) in clips.indexed)
+            VideoClipSegment(id: 'clip_${id}_$index', label: item.name, sourcePath: item.path,
+              sourceStartMs: 0, sourceEndMs: item.durationMs),
         ],
-        lastModified: DateTime.now(),
-        createdAt: DateTime.now(),
+        lastModified: now, createdAt: now,
       );
-
-      if (!mounted) return;
-      setState(() {
-        _projects.insert(0, newProject);
-        _isCreating = false;
-      });
+      setState(() => _projects.insert(0, project));
       await _persistProjects();
-
-      if (!mounted) return;
-      await _openEditor(newProject, initialTool: initialTool);
+      if (mounted) await _openEditor(project, initialTool: initialTool);
     } catch (_) {
-      if (!mounted) return;
-      setState(() => _isCreating = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not select the video file.')),
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not create the project.')),
       );
+      }
+    } finally {
+      if (mounted) setState(() => _isCreating = false);
     }
+  }
+
+  Future<void> _createTemplateProject(EditorProjectState project) async {
+    setState(() => _projects.insert(0, project));
+    await _persistProjects();
+    if (mounted) await _openEditor(project);
   }
 
   Future<void> _openEditor(
       EditorProjectState project, {
         TimelineTool initialTool = TimelineTool.edit,
       }) async {
-    // CHANGE: warn instead of opening a broken editor when the source video
-    // was moved or deleted.
-    if (project.videoPath.isNotEmpty && !File(project.videoPath).existsSync()) {
+    final missingSource = VideoTimeline(project).spans.any((span) =>
+        span.path.isEmpty || !File(span.path).existsSync());
+    if (missingSource) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-              'Source video not found. It may have been moved or deleted.'),
-        ),
+        const SnackBar(content: Text('A source is missing. Select its clip and use Replace.')),
       );
-      return;
     }
 
     final updated = await Navigator.of(context).push<EditorProjectState>(
@@ -420,146 +399,40 @@ class _ProjectsHomeScreenState extends State<ProjectsHomeScreen> {
     await _persistProjects();
   }
 
-  Widget _buildStudioTab() {
+  Widget _buildStudioTab({bool projectsOnly = false}) {
     return ListView(
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 96),
       children: [
-        // ---- Hero card: create new project ----
-        Container(
-          padding: const EdgeInsets.all(18),
+        if (!projectsOnly) ...[
+        DecoratedBox(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [_heroA, _heroB, _heroC],
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: CP.primary.withValues(alpha: 0.28),
-                blurRadius: 20,
-                offset: const Offset(0, 8),
-              ),
-            ],
+            color: CP.libraryPanel,
+            borderRadius: BorderRadius.circular(CP.radiusL),
+            border: Border.all(color: CP.libraryBorder),
           ),
-          child: Row(
+          child: Padding(padding: const EdgeInsets.all(12), child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: const Text(
-                        'CUTPRO STUDIO',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.8,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    const Text(
-                      'Create New Project',
-                      style:
-                      TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Ratio ${_selectedRatio.label} • ${_selectedRatio.subtitle}',
-                      style:
-                      const TextStyle(fontSize: 12, color: Colors.white70),
-                    ),
-                    const SizedBox(height: 14),
-                    FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: _heroB,
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12)),
-                      ),
-                      onPressed: _isCreating
-                          ? null
-                          : () => _createProjectFromVideo(),
-                      icon: _isCreating
-                          ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                          : const Icon(Icons.add_circle_outline, size: 18),
-                      label: Text(
-                        _isCreating ? 'Opening...' : 'Import Video',
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                  ],
+              SizedBox(width: double.infinity, child: BrandButton(
+                onPressed: _isCreating ? null : () => _createProjectFromVideo(),
+                icon: Icons.add, child: const Text('New project'),
+              )),
+              const SizedBox(height: 9),
+              Wrap(spacing: 6, runSpacing: -6, children: [
+                TextButton.icon(onPressed: _isCreating ? null : () => _createProjectFromVideo(initialTool: TimelineTool.captions),
+                  icon: const Icon(Icons.subtitles_outlined), label: const Text('Auto Captions')),
+                TextButton.icon(
+                  onPressed: () => setState(() => _bottomTabIndex = 1),
+                  icon: const Icon(Icons.dashboard_outlined),
+                  label: const Text('Templates'),
                 ),
-              ),
-              const SizedBox(width: 12),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: Image.asset(
-                  'assets/cutpro.png',
-                  width: 78,
-                  height: 78,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => Container(
-                    width: 78,
-                    height: 78,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: const Icon(Icons.movie_filter,
-                        size: 38, color: Colors.white),
-                  ),
-                ),
-              ),
+                TextButton.icon(onPressed: _isCreating ? null : () => _createProjectFromVideo(initialTool: TimelineTool.effects),
+                  icon: const Icon(Icons.auto_awesome_outlined), label: const Text('Effects')),
+                TextButton.icon(onPressed: _isCreating ? null : () => _createProjectFromVideo(initialTool: TimelineTool.audio),
+                  icon: const Icon(Icons.graphic_eq), label: const Text('Audio')),
+              ]),
             ],
-          ),
-        ),
-        const SizedBox(height: 16),
-
-        // ---- Quick actions ----
-        Row(
-          children: [
-            Expanded(
-              child: _quickActionCard(
-                icon: Icons.closed_caption,
-                title: 'Captions',
-                subtitle: 'Voice & text',
-                onTap: () => _createProjectFromVideo(
-                    initialTool: TimelineTool.captions),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _quickActionCard(
-                icon: Icons.auto_awesome,
-                title: 'Filters & FX',
-                subtitle: 'Color & motion',
-                onTap: () => _createProjectFromVideo(
-                    initialTool: TimelineTool.filters),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _quickActionCard(
-                icon: Icons.audiotrack,
-                title: 'Audio Mix',
-                subtitle: 'Track & extract',
-                onTap: () =>
-                    _createProjectFromVideo(initialTool: TimelineTool.audio),
-              ),
-            ),
-          ],
+          )),
         ),
         const SizedBox(height: 16),
 
@@ -583,11 +456,10 @@ class _ProjectsHomeScreenState extends State<ProjectsHomeScreen> {
                 selected: selected,
                 showCheckmark: false,
                 selectedColor: CP.primary,
-                backgroundColor: CP.surface,
-                side: BorderSide(color: selected ? CP.primary : CP.border),
+                backgroundColor: CP.libraryPanel,
+                side: BorderSide(color: selected ? CP.primary : CP.libraryBorder),
                 labelStyle: TextStyle(
-                  // Dark text on the bright cyan chip, white on dark chips.
-                  color: selected ? Colors.black : Colors.white,
+                  color: CP.libraryInk,
                   fontWeight: FontWeight.w600,
                   fontSize: 12,
                 ),
@@ -598,22 +470,22 @@ class _ProjectsHomeScreenState extends State<ProjectsHomeScreen> {
         ),
         const SizedBox(height: 18),
 
-        // ---- Project list ----
+        ],
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              'Your Projects',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-            ),
-            Text(
-              '${_projects.length} saved',
-              style: const TextStyle(fontSize: 12, color: CP.textLow),
-            ),
+            Text(projectsOnly ? 'Projects' : 'Recent projects',
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+            if (projectsOnly)
+              Text('${_projects.length} saved',
+                style: const TextStyle(fontSize: 12, color: CP.librarySecondaryInk))
+            else
+              TextButton(onPressed: () => setState(() => _bottomTabIndex = 2),
+                child: const Text('All projects')),
           ],
         ),
         const SizedBox(height: 10),
-        Row(
+        if (projectsOnly) Row(
           children: [
             Expanded(
               child: TextField(
@@ -645,40 +517,42 @@ class _ProjectsHomeScreenState extends State<ProjectsHomeScreen> {
           ],
         ),
         const SizedBox(height: 10),
-        if (_visibleProjects.isEmpty)
+        if (_projectsLoading) const LinearProgressIndicator(),
+        if (!_projectsLoading && (projectsOnly ? _visibleProjects.isEmpty : _projects.isEmpty))
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 28),
             child: Center(
               child: Text(
                 'No projects found.',
-                style: TextStyle(color: CP.textLow, fontSize: 13),
+                style: TextStyle(color: CP.librarySecondaryInk, fontSize: 13),
               ),
             ),
           ),
-        ..._visibleProjects.map((p) {
+        ...(projectsOnly ? _visibleProjects : _projects.take(4)).map((p) {
           final sec = (p.totalTimelineMs / 1000).toStringAsFixed(1);
-          final missing =
-              p.videoPath.isNotEmpty && !File(p.videoPath).existsSync();
+          final missing = VideoTimeline(p).spans.any((span) =>
+              span.path.isEmpty || !File(span.path).existsSync());
           return Container(
             margin: const EdgeInsets.only(bottom: 10),
             decoration: BoxDecoration(
-              color: CP.surface,
+              color: CP.libraryCard,
               borderRadius: BorderRadius.circular(CP.radiusM + 2),
-              border: Border.all(color: missing ? CP.warning : CP.border),
+              border: Border.all(color: missing ? CP.warning : CP.libraryBorder),
             ),
             child: ListTile(
               contentPadding:
               const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              leading: Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: CP.surfaceHigh,
-                  borderRadius: BorderRadius.circular(CP.radiusM),
-                ),
-                child: Icon(
-                  missing ? Icons.warning_amber_rounded : Icons.movie_edit,
-                  color: missing ? CP.warning : CP.primary,
+              leading: ClipRRect(
+                borderRadius: BorderRadius.circular(CP.radiusS),
+                child: SizedBox(width: 72, height: 48,
+                  child: missing || p.clips.isEmpty
+                    ? const ColoredBox(color: CP.libraryPanel, child: Icon(Icons.warning_amber_outlined, color: CP.warning))
+                    : FutureBuilder(
+                        future: _projectMedia.thumbnail(VideoTimeline(p).spans.first),
+                        builder: (context, result) => result.data == null
+                          ? const ColoredBox(color: CP.libraryPanel, child: Icon(Icons.movie_outlined, color: CP.primary))
+                          : Image.memory(result.data!, fit: BoxFit.cover, gaplessPlayback: true),
+                      ),
                 ),
               ),
               title: Text(
@@ -694,7 +568,7 @@ class _ProjectsHomeScreenState extends State<ProjectsHomeScreen> {
                     : '${sec}s • ${p.aspectRatioLabel} • ${p.filterPreset}${p.savedGalleryPath != null ? ' • Saved to Gallery' : ''}',
                 style: TextStyle(
                   fontSize: 11.5,
-                  color: missing ? CP.warning : CP.textMed,
+                  color: missing ? CP.warning : CP.librarySecondaryInk,
                 ),
               ),
               trailing: PopupMenuButton<String>(
@@ -727,38 +601,6 @@ class _ProjectsHomeScreenState extends State<ProjectsHomeScreen> {
     );
   }
 
-  Widget _quickActionCard({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(CP.radiusM + 2),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: CP.surface,
-          borderRadius: BorderRadius.circular(CP.radiusM + 2),
-          border: Border.all(color: CP.border),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, color: CP.primary, size: 20),
-            const SizedBox(height: 8),
-            Text(title,
-                style:
-                const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
-            Text(subtitle,
-                style: const TextStyle(fontSize: 10.5, color: CP.textLow)),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildProfileTab() {
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -766,9 +608,9 @@ class _ProjectsHomeScreenState extends State<ProjectsHomeScreen> {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: CP.surface,
+            color: CP.libraryCard,
             borderRadius: BorderRadius.circular(CP.radiusL),
-            border: Border.all(color: CP.border),
+            border: Border.all(color: CP.libraryBorder),
           ),
           child: Row(
             children: [
@@ -797,7 +639,7 @@ class _ProjectsHomeScreenState extends State<ProjectsHomeScreen> {
                       widget.user.email.isNotEmpty
                           ? widget.user.email
                           : '${widget.user.authProvider} Session',
-                      style: const TextStyle(fontSize: 12, color: CP.textMed),
+                      style: const TextStyle(fontSize: 12, color: CP.librarySecondaryInk),
                     ),
                   ],
                 ),
@@ -807,7 +649,7 @@ class _ProjectsHomeScreenState extends State<ProjectsHomeScreen> {
         ),
         const SizedBox(height: 14),
         ListTile(
-          tileColor: CP.surface,
+          tileColor: CP.libraryCard,
           shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(CP.radiusM + 2)),
           leading: const Icon(Icons.logout, color: CP.danger),
@@ -820,10 +662,10 @@ class _ProjectsHomeScreenState extends State<ProjectsHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: CP.bg,
+    return Theme(data: CP.libraryTheme, child: Scaffold(
+      backgroundColor: CP.libraryBackground,
       appBar: AppBar(
-        backgroundColor: CP.bg,
+        backgroundColor: CP.libraryBackground,
         elevation: 0,
         title: Row(
           children: [
@@ -835,7 +677,7 @@ class _ProjectsHomeScreenState extends State<ProjectsHomeScreen> {
                 height: 28,
                 fit: BoxFit.cover,
                 errorBuilder: (_, _, _) => const Icon(Icons.movie_filter,
-                    color: CP.primary, size: 24),
+                    color: CP.libraryInk, size: 24),
               ),
             ),
             const SizedBox(width: 10),
@@ -853,46 +695,40 @@ class _ProjectsHomeScreenState extends State<ProjectsHomeScreen> {
           ),
         ],
       ),
-      floatingActionButton: _bottomTabIndex == 0
-          ? FloatingActionButton.extended(
-        backgroundColor: CP.primary,
-        foregroundColor: Colors.black,
-        onPressed: _isCreating ? null : () => _createProjectFromVideo(),
-        icon: _isCreating
-            ? const SizedBox(
-          width: 18,
-          height: 18,
-          child: CircularProgressIndicator(
-            strokeWidth: 2.2,
-            color: Colors.black,
-          ),
-        )
-            : const Icon(Icons.add),
-        label: Text(
-          _isCreating ? 'Loading...' : 'New Project',
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-      )
-          : null,
       bottomNavigationBar: NavigationBar(
-        backgroundColor: CP.panel,
-        indicatorColor: CP.primary.withValues(alpha: 0.22),
+        backgroundColor: CP.libraryBackground,
+        indicatorColor: CP.libraryPanel,
         selectedIndex: _bottomTabIndex,
         onDestinationSelected: (i) => setState(() => _bottomTabIndex = i),
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home, color: CP.primary),
-            label: 'Studio',
+            selectedIcon: Icon(Icons.home, color: CP.libraryInk),
+            label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.dashboard_outlined),
+            selectedIcon: Icon(Icons.dashboard, color: CP.libraryInk),
+            label: 'Templates',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.folder_outlined),
+            selectedIcon: Icon(Icons.folder, color: CP.libraryInk),
+            label: 'Projects',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person, color: CP.primary),
+            selectedIcon: Icon(Icons.person, color: CP.libraryInk),
             label: 'Account',
           ),
         ],
       ),
-      body: _bottomTabIndex == 0 ? _buildStudioTab() : _buildProfileTab(),
-    );
+      body: switch (_bottomTabIndex) {
+        0 => _buildStudioTab(),
+        1 => StarterTemplateLibrary(onCreate: _createTemplateProject),
+        2 => _buildStudioTab(projectsOnly: true),
+        _ => _buildProfileTab(),
+      },
+    ));
   }
 }
