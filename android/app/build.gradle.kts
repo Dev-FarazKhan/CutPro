@@ -10,12 +10,25 @@ android {
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
 
     defaultConfig {
+        externalNativeBuild {
+            cmake {
+                abiFilters.addAll(listOf("arm64-v8a", "x86_64"))
+                arguments.add("-DANDROID_STL=c++_static")
+            }
+        }
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.example.cutpro"
         // You can update the following values to match your application needs.
@@ -51,4 +64,6 @@ flutter {
 
 dependencies {
     implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
+    implementation(files("libs/ai/litert-1.4.2.aar", "libs/ai/litert-api-1.4.2.aar"))
+    testImplementation("junit:junit:4.13.2")
 }

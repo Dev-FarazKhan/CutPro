@@ -34,3 +34,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/cutpro.png
+    - assets/templates/previews/
+    - assets/templates/posters/
+    - assets/offline_ai/xiph-rnnoise-v0.1.rnnn
+    - assets/offline_ai/LICENSE-RNNoise.txt
