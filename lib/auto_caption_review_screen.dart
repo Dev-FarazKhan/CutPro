@@ -129,7 +129,7 @@ class _AutoCaptionReviewScreenState extends State<AutoCaptionReviewScreen> {
   }
   AutomaticCaptionStyle _style = AutomaticCaptionStyle.clean;
   late CaptionTemplate? _template = widget.initialTemplate;
-  var _emptyCount = 0;
+  late int _emptyCount = widget.layers.where((item) => item.text.trim().isEmpty).length;
 
   TextLayerItem _styled(TextLayerItem item) => _template?.apply(item) ?? _style.apply(item);
 
@@ -343,7 +343,7 @@ class _AutoCaptionReviewScreenState extends State<AutoCaptionReviewScreen> {
                 const SizedBox(height: 6),
                 BrandButton(
                   onPressed: _emptyCount < widget.layers.length ? _apply : null,
-                  child: const Text('Apply captions'),
+                  child: Text('Apply captions (${widget.layers.length - _emptyCount})'),
                 ),
               ],
             ),
