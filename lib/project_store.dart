@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:path_provider/path_provider.dart';
+
 import 'editor_models.dart';
 
 /// Saves and loads the project list of ONE user.
@@ -13,24 +15,29 @@ import 'editor_models.dart';
 ///  - Serialized writes: overlapping save calls run one after another.
 ///  - Reads both the new format (schema 2) and the old plain-list format.
 class ProjectStore {
-  ProjectStore(String userId)
-      : _safeUserId = userId.replaceAll(RegExp(r'[^A-Za-z0-9_\-]'), '_');
+  ProjectStore(String userId, {Future<Directory> Function()? documents})
+    : _safeUserId = userId.replaceAll(RegExp(r'[^A-Za-z0-9_\-]'), '_'),
+      _documents = documents ?? getApplicationDocumentsDirectory;
 
   final String _safeUserId;
+  final Future<Directory> Function() _documents;
   Future<void> _writeQueue = Future<void>.value();
 
   Future<File> _mainFile() async {
-    final dir = await getApplicationDocumentsDirectory();
+    final dir = await _documents();
     return File('${dir.path}/cutpro_projects_$_safeUserId.json');
   }
 
   /// Returns all saved projects. Never throws: returns an empty list if
   /// nothing valid could be read.
   Future<List<EditorProjectState>> loadAll() async {
+    await _writeQueue;
     final main = await _mainFile();
     final fromMain = await _tryRead(main);
     if (fromMain != null) return fromMain;
 
+    final pending = await _tryRead(File('${main.path}.tmp'));
+    if (pending != null) return pending;
     final backup = File('${main.path}.bak');
     final fromBackup = await _tryRead(backup);
     return fromBackup ?? <EditorProjectState>[];
@@ -65,7 +72,7 @@ class ProjectStore {
           // Skip one damaged project, keep all the others.
         }
       }
-      return projects;
+      return projects.isEmpty && list.isNotEmpty ? null : projects;
     } catch (_) {
       return null;
     }
@@ -75,8 +82,12 @@ class ProjectStore {
   Future<void> saveAll(List<EditorProjectState> projects) {
     // Snapshot now, so later edits to the list do not affect this write.
     final snapshot = projects.map((p) => p.toJson()).toList();
-    _writeQueue = _writeQueue.then((_) => _write(snapshot)).catchError((_) {});
-    return _writeQueue;
+    final queued = _writeQueue.then((_) => _write(snapshot));
+    _writeQueue = queued.then<void>(
+      (_) {},
+      onError: (Object _, StackTrace _) {},
+    );
+    return queued;
   }
 
   Future<void> _write(List<Map<String, dynamic>> snapshot) async {
@@ -89,17 +100,23 @@ class ProjectStore {
       'projects': snapshot,
     });
 
-    // 1) write the new data to a temporary file
-    await tmp.writeAsString(payload, flush: true);
-
-    // 2) keep the previous good file as a backup
-    if (await main.exists()) {
-      try {
-        await main.copy(bak.path);
-      } catch (_) {}
+    final backupTemp = File('${bak.path}.tmp');
+    try {
+      await tmp.writeAsString(payload, flush: true);
+      // A damaged primary must never replace the last readable backup.
+      if (await _tryRead(main) != null) {
+        await main.copy(backupTemp.path);
+        await backupTemp.rename(bak.path);
+      }
+      await tmp.rename(main.path);
+    } finally {
+      for (final file in [tmp, backupTemp]) {
+        try {
+          if (await file.exists()) await file.delete();
+        } on FileSystemException {
+          // The next save can reuse the temporary filenames.
+        }
+      }
     }
-
-    // 3) swap the temporary file in
-    await tmp.rename(main.path);
   }
 }
