@@ -1,0 +1,6 @@
+MediaPipe Selfie Segmentation model (general-purpose square variant)
+Copyright Google. Available under Apache-2.0.
+Model card: https://storage.googleapis.com/mediapipe-assets/Model%20Card%20MediaPipe%20Selfie%20Segmentation.pdf
+LiteRT Android 1.4.2 runtime and API: https://github.com/google-ai-edge/LiteRT
+License: https://www.apache.org/licenses/LICENSE-2.0
+The original AAR archives are retained. See DEPENDENCIES_AND_LICENSES.md for distribution notes.

@@ -1,0 +1,38 @@
+cmake_minimum_required(VERSION 3.18)
+project(cutpro_offline_speech LANGUAGES C CXX)
+
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+set(WHISPER_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(WHISPER_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(WHISPER_BUILD_SERVER OFF CACHE BOOL "" FORCE)
+set(GGML_NATIVE OFF CACHE BOOL "" FORCE)
+set(GGML_OPENMP OFF CACHE BOOL "" FORCE)
+set(GGML_LLAMAFILE OFF CACHE BOOL "" FORCE)
+if(ANDROID_ABI STREQUAL "arm64-v8a")
+    set(GGML_CPU_ARM_ARCH "armv8-a" CACHE STRING "" FORCE)
+endif()
+if(ANDROID_ABI STREQUAL "x86_64")
+    foreach(feature AVX AVX2 AVX_VNNI AVX512 F16C FMA BMI2 AMX_TILE AMX_INT8 AMX_BF16)
+        set(GGML_${feature} OFF CACHE BOOL "" FORCE)
+    endforeach()
+endif()
+
+# On-device inference uses the same optimized CPU kernels in engineering builds.
+# Keep debug symbols and frame pointers for diagnosis and profiling.
+if(ANDROID)
+    add_compile_options("$<$<CONFIG:Debug>:-O2>" "$<$<CONFIG:Debug>:-fno-omit-frame-pointer>")
+endif()
+
+add_subdirectory(vendor/whisper.cpp EXCLUDE_FROM_ALL)
+add_library(cutpro_speech_core STATIC speech_core.cpp)
+target_compile_features(cutpro_speech_core PUBLIC cxx_std_17)
+target_link_libraries(cutpro_speech_core PUBLIC whisper)
+
+if(ANDROID)
+    add_library(cutpro_speech SHARED speech_jni.cpp)
+    target_link_libraries(cutpro_speech PRIVATE cutpro_speech_core)
+else()
+    add_executable(cutpro_speech_check speech_check.cpp)
+    target_link_libraries(cutpro_speech_check PRIVATE cutpro_speech_core)
+endif()
