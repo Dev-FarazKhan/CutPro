@@ -6,6 +6,7 @@ import 'package:ffmpeg_kit_flutter_new/return_code.dart';
 import 'package:gal/gal.dart';
 import 'package:path_provider/path_provider.dart';
 import 'editor_models.dart';
+import 'text_overlay_renderer.dart';
 
 class GalleryExportResult {
   const GalleryExportResult({required this.savedToGallery,
@@ -122,7 +123,7 @@ class GalleryExportService {
       }
       final a = project.adjustments;
       if (project.exportFormat.toUpperCase() != 'MP4' ||
-          project.textLayers.isNotEmpty || project.overlays.isNotEmpty ||
+          project.overlays.isNotEmpty ||
           project.audioTracks.isNotEmpty ||
           !const ['None','Vivid','Warm','Cool','B&W','Vintage'].contains(project.filterPreset) ||
           project.effectPreset != 'None' || project.backgroundBlur != 0 ||
@@ -134,6 +135,10 @@ class GalleryExportService {
             c.transitionIn != 'None' || c.keyframes.isNotEmpty)) {
         return _failure('This renderer does not yet support all active edits. '
           'Remove unsupported edits before exporting. No original copy was saved.');
+      }
+      if (project.textLayers.any((t) => !TextOverlayLayout.supported(t) ||
+          t.startMs < 0 || t.endMs <= t.startMs || t.startMs >= project.totalTimelineMs)) {
+        return _failure('Invalid or unsupported text layer.');
       }
       final probe = await FFprobeKit.getMediaInformation(project.videoPath);
       final info = probe.getMediaInformation();
@@ -209,8 +214,35 @@ class GalleryExportService {
       final manifest = File('${work.path}/concat.txt');
       await manifest.writeAsString(names.map((n) => "file '$n'").join('\n'));
       output = File('${exports.path}/CutPro_${DateTime.now().microsecondsSinceEpoch}.mp4');
+      final assembled = project.textLayers.isEmpty ? output : File('${work.path}/assembled.mp4');
       final result = await FFmpegKit.executeWithArguments(['-y','-f','concat',
-        '-safe','1','-i',manifest.path,'-c','copy','-movflags','+faststart',output.path]);
+        '-safe','1','-i',manifest.path,'-c','copy','-movflags','+faststart',assembled.path]);
+      if (!ReturnCode.isSuccess(await result.getReturnCode())) {
+        return _failure('Could not assemble rendered clips.');
+      }
+      if (project.textLayers.isNotEmpty) {
+        final args = <String>['-y','-i',assembled.path];
+        final filters = <String>[];
+        var previous = '0:v:0';
+        for (var i=0; i<project.textLayers.length; i++) {
+          final text = project.textLayers[i];
+          final png = File('${work.path}/text_$i.png');
+          await png.writeAsBytes(await TextOverlayLayout.png(text,w,h));
+          args.addAll(['-i',png.path]);
+          final end = math.min(text.endMs,project.totalTimelineMs);
+          final next = 'textout$i';
+          filters.add("[$previous][${i+1}:v:0]overlay=0:0:eof_action=repeat:repeatlast=1:enable='gte(t,${_seconds(text.startMs)})*lt(t,${_seconds(end)})'[$next]");
+          previous = next;
+        }
+        args.addAll(['-filter_complex_threads','1','-filter_complex',filters.join(';'),
+          '-map','[$previous]','-map','0:a:0','-c:v','libx264','-preset','veryfast',
+          '-crf','20','-pix_fmt','yuv420p','-c:a','copy','-movflags','+faststart',output.path]);
+        final overlay = await FFmpegKit.executeWithArguments(args);
+        if (!ReturnCode.isSuccess(await overlay.getReturnCode())) {
+          if (await output.exists()) await output.delete();
+          return _failure('Text overlay rendering failed.');
+        }
+      }
       if (!ReturnCode.isSuccess(await result.getReturnCode()) ||
           !await output.exists() || await output.length() == 0) {
         if(await output.exists()) await output.delete();

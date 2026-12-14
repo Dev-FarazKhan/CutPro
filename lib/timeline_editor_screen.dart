@@ -8,6 +8,7 @@ import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:video_player/video_player.dart';
 import 'editor_models.dart';
 import 'gallery_export_service.dart';
+import 'text_overlay_renderer.dart';
 
 class TimelineEditorScreen extends StatefulWidget {
   const TimelineEditorScreen({
@@ -947,7 +948,7 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
     final clip = _selectedClip;
     final selectedText = _selectedText;
     final activeTexts = _state.textLayers
-        .where((t) => _playheadMs >= t.startMs && _playheadMs <= t.endMs)
+        .where((t) => _playheadMs >= t.startMs && _playheadMs < t.endMs)
         .toList();
     final activeOverlays = _state.overlays
         .where((o) => _playheadMs >= o.startMs && _playheadMs <= o.endMs)
@@ -1200,17 +1201,12 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
                                   }),
                                   ...activeTexts.map((txt) {
                                     final selected = _selectedTextId == txt.id;
-                                    final double left =
-                                    ((txt.x + 1.0) * 0.5 * (w - 140.0))
-                                        .clamp(6.0, math.max(6.0, w - 140.0))
-                                        .toDouble();
-                                    final double top =
-                                    ((txt.y + 1.0) * 0.5 * (h - 48.0))
-                                        .clamp(6.0, math.max(6.0, h - 48.0))
-                                        .toDouble();
-                                    return Positioned(
-                                      left: left,
-                                      top: top,
+                                    final canvasSize = Size(w, h);
+                                    final layout = TextOverlayLayout(txt, canvasSize);
+                                    final bounds = layout.bounds;
+                                    layout.dispose();
+                                    return Positioned.fromRect(
+                                      rect: bounds,
                                       child: GestureDetector(
                                         onTap: () => setState(
                                                 () => _selectedTextId = txt.id),
@@ -1243,27 +1239,11 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
                                           );
                                         },
                                         onPanEnd: (_) => _commitState(_state),
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 10, vertical: 4),
-                                          decoration: BoxDecoration(
-                                            color: txt.backgroundColor,
-                                            borderRadius:
-                                            BorderRadius.circular(8),
-                                            border: selected
-                                                ? Border.all(
-                                                color: _accentCyan,
-                                                width: 1.5)
-                                                : null,
-                                          ),
-                                          child: Text(
-                                            txt.text,
-                                            style: TextStyle(
-                                              fontFamily: txt.fontFamily,
-                                              fontSize: txt.fontSize,
-                                              fontWeight: txt.fontWeight,
-                                              color: txt.textColor,
-                                            ),
+                                        child: Transform.rotate(
+                                          angle: txt.rotationDeg * math.pi / 180,
+                                          child: CustomPaint(
+                                            painter: TextOverlayPainter(txt, canvasSize, selected),
+                                            child: const SizedBox.expand(),
                                           ),
                                         ),
                                       ),

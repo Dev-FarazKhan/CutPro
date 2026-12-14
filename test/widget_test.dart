@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/material.dart';
+import 'package:cutpro/text_overlay_renderer.dart';
 import 'package:cutpro/main.dart';
 import 'package:cutpro/editor_models.dart';
 import 'package:cutpro/gallery_export_service.dart';
@@ -24,6 +26,15 @@ void main() {
         adjustments: const ColorAdjustments(exposure: .5)));
     for (final index in [4,9,14]) { expect(matrix[index], 40); }
     expect(matrix.sublist(15), [0,0,0,1,0]);
+  });
+  testWidgets('Text position and proportional canvas layout', (tester) async {
+    const item = TextLayerItem(id: 'title', text: 'CutPro', startMs: 0, endMs: 1000, x: .5, y: 0);
+    final small = TextOverlayLayout(item, const Size(360,640));
+    final large = TextOverlayLayout(item, const Size(720,1280));
+    expect(small.bounds.center, const Offset(270,320));
+    expect(large.bounds.center, const Offset(540,640));
+    expect(large.bounds.width, closeTo(small.bounds.width * 2, 2));
+    small.dispose(); large.dispose();
   });
   test('CutPro application can be constructed', () {
     expect(const CutProApp(), isA<CutProApp>());
