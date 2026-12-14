@@ -71,8 +71,11 @@ jobs:
           [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
           git init "$RUNNER_TEMP/flutter"
           git -C "$RUNNER_TEMP/flutter" remote add origin https://github.com/flutter/flutter.git
-          git -C "$RUNNER_TEMP/flutter" fetch --depth=1 origin "$revision"
-          git -C "$RUNNER_TEMP/flutter" checkout --detach FETCH_HEAD
+          # Flutter derives its semantic version from reachable Git tags.
+          # Preserve history and tags while keeping the exact SDK revision.
+          git -C "$RUNNER_TEMP/flutter" fetch --filter=blob:none --tags origin "$revision"
+          git -C "$RUNNER_TEMP/flutter" checkout --detach "$revision"
+          git -C "$RUNNER_TEMP/flutter" describe --tags --match "[0-9]*" --abbrev=0
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
       - name: Install media test dependencies
         run: |
