@@ -1,0 +1,93 @@
+name: CutPro checks
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cutpro-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repository:
+    name: Repository hygiene
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check tracked private configuration and required files
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          import subprocess
+          import sys
+
+          paths = subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\0")
+          required = ["pubspec.yaml", "pubspec.lock", "lib/main.dart", "README.md",
+                      "docs/ARCHIVE_IMPORT.md", "DEPENDENCIES_AND_LICENSES.md"]
+          missing = [p for p in required if p not in paths]
+          blocked = {"google-services.json", "firebase_options.dart", "googleservice-info.plist",
+                     "key.properties", "local.properties", ".env"}
+          signing_suffixes = {".jks", ".keystore", ".p12", ".pfx"}
+          flagged = []
+          for path in filter(None, paths):
+              name = pathlib.PurePosixPath(path).name.lower()
+              if name in blocked or (name.startswith(".env.") and name != ".env.example") or pathlib.PurePosixPath(name).suffix in signing_suffixes:
+                  flagged.append(path)
+          if missing:
+              print("Required files missing:", ", ".join(missing))
+          if flagged:
+              print("Review prohibited tracked paths:", ", ".join(flagged))
+          if missing or flagged:
+              sys.exit(1)
+          print("Required files and private configuration filename checks passed.")
+          PY
+
+  flutter:
+    name: Flutter analysis and tests
+    needs: repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: "true"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install Flutter from the imported project metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          revision=$(sed -nE 's/^  revision: "([0-9a-f]{40})"$/\1/p' .metadata | head -n 1)
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+          git init "$RUNNER_TEMP/flutter"
+          git -C "$RUNNER_TEMP/flutter" remote add origin https://github.com/flutter/flutter.git
+          # Flutter derives its semantic version from reachable Git tags.
+          # Preserve history and tags while keeping the exact SDK revision.
+          git -C "$RUNNER_TEMP/flutter" fetch --filter=blob:none --tags origin "$revision"
+          git -C "$RUNNER_TEMP/flutter" checkout --detach "$revision"
+          git -C "$RUNNER_TEMP/flutter" describe --tags --match "[0-9]*" --abbrev=0
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Install media test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          echo "CUTPRO_TEST_FFMPEG=$(command -v ffmpeg)" >> "$GITHUB_ENV"
+          ffmpeg -version
+      - name: Resolve dependencies
+        run: |
+          flutter --version
+          flutter pub get --enforce-lockfile
+      - name: Analyze Flutter source
+        run: flutter analyze --no-pub
+      - name: Run regression tests
+        run: flutter test --no-pub --reporter expanded
