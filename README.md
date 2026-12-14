@@ -39,3 +39,7 @@ Earlier work is being imported from available source archives. Reconstructed com
 No blanket open-source license has been selected for CutPro. Third-party components retain their respective licenses and notices. Review the dependency licensing evidence before distributing binaries.
 
 **Developer:** [Muhammad Faraz Khan](https://github.com/farazkhan-lab)
+
+## Android screenshots
+
+[View the Android screenshot gallery](docs/screenshots/README.md). These are baseline captures, not proof that all current features pass device testing.
