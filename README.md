@@ -29,60 +29,60 @@ A touch-first Android studio for turning raw footage into finished stories — f
 
 ## Creative toolkit
 
-| | |
-| :--- | :--- |
-| **Timeline editing** <br> Trim, split, duplicate, reorder, reverse, freeze frames, scene detection, silence review, track controls and undo/redo. | **Text & captions** <br> Styled overlays, custom TTF/OTF fonts, animation, automatic and manual captions, voice entry, timing review and SRT import. |
-| **Sound design** <br> Audio mixing, volume, noise reduction and speed/pitch processing. | **Color & effects** <br> Filter previews, visual effects, brightness, contrast, exposure, hue, curves and .cube LUT import. |
-| **Motion & layers** <br> Transforms, speed curves, keyframes, transitions, overlays, canvas backgrounds and aspect ratios. | **Project workspace** <br> Media import, local drafts, project recovery, starter templates and an in-app feature guide. |
+**Everything you need to shape your next video.**
 
-### On-device intelligence
+- **Timeline** — Trim, split, reverse, freeze, reorder & undo.
+- **Auto captions** — On-device transcription, word timing & SRT.
+- **Text & typography** — Custom fonts, animated titles & overlays.
+- **Audio** — Mix tracks, reduce noise & control volume.
+- **Color & effects** — Filters, curves, LUTs & color correction.
+- **Motion** — Keyframes, transitions, speed curves & transforms.
+- **Projects** — Starter templates, local drafts & project recovery.
 
-Selected AI operations run locally: **Whisper.cpp** for speech recognition, **LiteRT / MediaPipe** for image inference and person segmentation, and **RNNoise** for audio noise reduction. Speech models require an initial download; Firebase-backed account services require connectivity. Accuracy and performance depend on the device, model and media.
+[Explore the full feature matrix →](EDITOR_VERIFICATION_MATRIX.md)
 
-### Export your way
+## On-device intelligence
 
-| Output | Available settings |
-| :--- | :--- |
-| Format | MP4 / H.264 |
-| Resolution | 360p, 480p, 720p, 1080p, 1440p, 2160p |
-| Frame rate | 24, 25, 30, 50, 60 fps |
-| Bitrate | Auto, 2, 4, 8, 12, 20, 35 Mb/s |
-| Canvas | 9:16, 16:9, 1:1, 4:5, 4:3, 21:9 |
-| Destination | Android Gallery |
+**Whisper.cpp** · Speech recognition  
+**LiteRT / MediaPipe** · Image inference & person segmentation  
+**RNNoise** · Audio noise reduction
 
-These are development-source capabilities and selectable options, not a guarantee that every output combination works on every handset.
+<sub>Speech models require an initial download. Firebase account services require connectivity. Model performance and accuracy vary by device and media.</sub>
+
+## Export your way
+
+<div align="center">
+
+<h3>Up to 4K &nbsp; · &nbsp; Up to 60 fps &nbsp; · &nbsp; MP4 / H.264</h3>
+
+**6 aspect ratios** &nbsp;·&nbsp; **Auto or manual bitrate** &nbsp;·&nbsp; **Android Gallery**
+
+</div>
+
+<sub>Selectable settings, subject to device and encoder support. Not every combination has been verified.</sub>
 
 ## Engineering
 
 ```mermaid
 flowchart LR
-    A["Flutter UI"] --> B["Project & timeline state"]
-    A --> F["Firebase authentication"]
+    A["Flutter UI"] --> B["Timeline & project state"]
     B --> C["Preview & composition"]
     B --> D["Audio & captions"]
-    D --> N["Native on-device AI"]
-    C --> R["FFmpeg rendering"]
+    D --> N["On-device AI"]
+    C --> R["FFmpeg renderer"]
     D --> R
     R --> G["Android Gallery"]
 ```
 
-<sub>Conceptual subsystem architecture, not a literal call graph.</sub>
+<sub>Conceptual architecture.</sub>
 
-**Stack:** Flutter · Dart · Kotlin · Android SDK/NDK · CMake · C/C++ · FFmpegKit / FFmpeg · Whisper.cpp · LiteRT / MediaPipe · RNNoise · Firebase Authentication · Firestore · GitHub Actions.
+**Built with** Flutter, Dart, Kotlin, C/C++, FFmpeg, Whisper.cpp, LiteRT, MediaPipe, RNNoise and Firebase.
 
-| Directory | Responsibility |
-| :--- | :--- |
-| `lib/` | Application, timeline and creative tools |
-| `android/` | Android integration and native runtime |
-| `assets/` | Branding, templates and model assets |
-| `test/` · `tool/` | Regression tests and verification |
-| `docs/` · `.github/` | Engineering records, CI and collaboration |
-
-Android is the current acceptance target; other Flutter platform scaffolding is retained.
+`lib/` App & editor · `android/` Native runtime · `assets/` Creative resources · `test/` Regression tests · `docs/` Engineering records
 
 ## Getting started
 
-**Requirements:** Flutter 3.47.4 / Dart 3.13.3 (tested baseline), Android SDK, compatible JDK/Gradle tooling, Android NDK, CMake 3.22.1 and an Android device or emulator.
+**Requirements:** Flutter 3.47.4 / Dart 3.13.3 (tested baseline), Android SDK, compatible JDK/Gradle, Android NDK, CMake 3.22.1 and an Android device or emulator.
 
 ```bash
 git clone https://github.com/farazkhan-lab/CutPro.git
@@ -90,7 +90,7 @@ cd CutPro
 flutter doctor
 ```
 
-Before launching, configure your own Firebase Android app for `com.example.cutpro`, enable the required authentication providers, configure Firestore, and place `google-services.json` in `android/app/`. Register signing fingerprints for Google Sign-In. Firebase initializes before guest entry; credentials and signing keys are deliberately excluded from Git.
+Configure your own Firebase Android app (`com.example.cutpro`), authentication providers and Firestore. Add `android/app/google-services.json` and register signing fingerprints for Google Sign-In. Firebase initializes before guest entry; private credentials and signing keys are excluded from Git.
 
 ```bash
 flutter pub get
@@ -100,27 +100,39 @@ flutter devices
 flutter run -d <android-device-id>
 ```
 
-Build a debug APK with `flutter build apk --debug`. Output: `build/app/outputs/flutter-apk/app-debug.apk`. Media regression tests may require local FFmpeg. See the [verification workflow](.github/workflows/cutpro-checks.yml). An installed app requires matching signing credentials for an in-place update.
+<details>
+<summary><strong>Build an Android APK</strong></summary>
+
+```bash
+flutter build apk --debug
+```
+
+Output: `build/app/outputs/flutter-apk/app-debug.apk`. Updating an installed app requires matching signing credentials. Media regression tests may require local FFmpeg.
+
+</details>
 
 ## Quality & roadmap
 
-| Verification | Recorded status |
-| :--- | :--- |
-| Static analysis | No issues reported · Dec 14, 2026 |
-| Android debug build | Successful · developer-reported |
-| Physical-device smoke checks | 7/7 basic checks reported passing · Android 17 |
-| Continuous integration | [Live build and test history](https://github.com/farazkhan-lab/CutPro/actions) |
-| Full release acceptance | In progress |
+- **Static analysis:** No issues reported (Dec 14, 2026).
+- **Android debug build:** Successful, developer-reported.
+- **Device smoke checks:** 7/7 basic checks reported passing on Android 17.
+- **Release acceptance:** In progress.
 
-Next priorities: project recovery and timeline precision; caption accuracy and synchronization; audio, color and preview/export parity; accessibility, performance and release readiness.
+[Live CI](https://github.com/farazkhan-lab/CutPro/actions) · [Device results](docs/ANDROID_SMOKE_RESULTS_2026-12-14.md) · [Roadmap](ROADMAP_STATUS.md) · [Changelog](CHANGELOG.md)
 
-[Development plan](docs/DEVELOPMENT_PLAN.md) · [Detailed roadmap](ROADMAP_STATUS.md) · [Verification matrix](EDITOR_VERIFICATION_MATRIX.md) · [Device smoke results](docs/ANDROID_SMOKE_RESULTS_2026-12-14.md) · [Changelog](CHANGELOG.md)
+<details>
+<summary><strong>Project documentation & development notes</strong></summary>
 
-## Project notes
+- [Development plan](docs/DEVELOPMENT_PLAN.md)
+- [Implementation report](IMPLEMENTATION_REPORT.md)
+- [Verification matrix](EDITOR_VERIFICATION_MATRIX.md)
+- [Archive provenance](docs/ARCHIVE_IMPORT.md)
+- [Dependencies & licensing](DEPENDENCIES_AND_LICENSES.md)
+- [Contributing](CONTRIBUTING.md)
 
-CutPro is under active academic development. Initial commits were reconstructed from available snapshots, not recovered original Git chronology; see [archive provenance](docs/ARCHIVE_IMPORT.md). No blanket open-source license has been selected. Review [dependency and asset licensing](DEPENDENCIES_AND_LICENSES.md) before redistribution. Production signing and release clearance are pending.
+CutPro is an Android-first academic project in active development. Initial history includes reconstructed snapshot imports, not recovered original chronology. No blanket open-source license has been selected; review dependency and asset licensing before redistribution. Production signing and release clearance remain pending.
 
-[Contributing](CONTRIBUTING.md) · [Report an issue](https://github.com/farazkhan-lab/CutPro/issues) · [Implementation report](IMPLEMENTATION_REPORT.md)
+</details>
 
 ---
 
@@ -130,6 +142,6 @@ CutPro is under active academic development. Initial commits were reconstructed 
 
 **Make every frame count.**
 
-Developed by [Muhammad Faraz Khan](https://github.com/farazkhan-lab).
+Developed by [Muhammad Faraz Khan](https://github.com/farazkhan-lab) · [Report an issue](https://github.com/farazkhan-lab/CutPro/issues)
 
 </div>
