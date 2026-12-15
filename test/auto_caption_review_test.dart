@@ -64,7 +64,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('0:00.385 – 0:01.915'), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('b')), ' ');
+    await tester.pumpAndSettle();
+    expect(find.text('Apply captions (1)'), findsOneWidget);
+    await tester.ensureVisible(find.text('Aqua'));
     await tester.tap(find.text('Aqua'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Apply captions (1)'));
     await tester.pumpAndSettle();
     final result = applied!;
