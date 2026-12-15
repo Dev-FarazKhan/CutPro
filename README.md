@@ -113,6 +113,12 @@ Output: `build/app/outputs/flutter-apk/app-debug.apk`. Updating an installed app
 
 ## Quality & roadmap
 
+### Coming next — 120 FPS Motion Boost
+
+**30 FPS → 60 / 120 FPS** · Motion-compensated frame interpolation for smoother video, while preserving playback duration and audio synchronization.
+
+<sub>Planned feature, not yet implemented. Interpolated frames are synthesized, not native camera frames; availability will depend on device performance and encoder support.</sub>
+
 - **Static analysis:** No issues reported (Dec 14, 2026).
 - **Android debug build:** Successful, developer-reported.
 - **Device smoke checks:** 7/7 basic checks reported passing on Android 17.

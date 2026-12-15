@@ -19,7 +19,7 @@ class VideoTimelineSpan {
     final elapsed = (timelineMs - startMs).clamp(0, clip.effectiveDurationMs);
     final curve = clip.speedCurve;
     final source = clip.speedPoints.isEmpty || !curve.valid
-        ? elapsed * clip.speed
+        ? elapsed * clip.speed.clamp(.25, 4.0)
         : curve.sourceFraction(elapsed / clip.rawDurationMs) *
               clip.rawDurationMs;
     final offset = source.round().clamp(0, clip.rawDurationMs - 1);
@@ -34,7 +34,7 @@ class VideoTimelineSpan {
         : sourceMs - clip.sourceStartMs;
     final curve = clip.speedCurve;
     final mapped = clip.speedPoints.isEmpty || !curve.valid
-        ? offset / clip.speed
+        ? offset / clip.speed.clamp(.25, 4.0)
         : curve.mappedFraction(offset / clip.rawDurationMs) *
               clip.rawDurationMs;
     return (startMs + mapped.round()).clamp(startMs, endMs);

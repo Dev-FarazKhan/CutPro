@@ -55,7 +55,7 @@ class ClipRenderFilters {
     int fps,
   ) {
     final color = transitionColor(after.transitionIn);
-    if (color == null) return null;
+    if (color == null || fps <= 0) return null;
     final durationMs = math.min(
       after.transitionDurationMs ~/ 2,
       math.min(before.effectiveDurationMs ~/ 2, after.effectiveDurationMs ~/ 2),

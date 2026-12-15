@@ -49,11 +49,12 @@ class TimelineRangeEdit {
       };
     }
 
+    final obstacles = [...blocked]..sort((a, b) => a.start.compareTo(b.start));
     final target = original.start + shift;
     int? best;
     var gapStart = 0;
-    for (var i = 0; i <= blocked.length; i++) {
-      final gapEnd = i < blocked.length ? blocked[i].start : duration;
+    for (var i = 0; i <= obstacles.length; i++) {
+      final gapEnd = i < obstacles.length ? obstacles[i].start : duration;
       if (gapEnd - gapStart >= length) {
         final start = target.clamp(gapStart, gapEnd - length);
         if (best == null || (start - target).abs() < (best - target).abs()) {
@@ -62,7 +63,7 @@ class TimelineRangeEdit {
           right = gapEnd - length;
         }
       }
-      if (i < blocked.length) gapStart = math.max(gapStart, blocked[i].end);
+      if (i < obstacles.length) gapStart = math.max(gapStart, obstacles[i].end);
     }
     if (best == null) return original;
     final leading = _snap(best, left, right);

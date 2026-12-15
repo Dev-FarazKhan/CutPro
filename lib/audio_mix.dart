@@ -175,6 +175,9 @@ class AudioMixTrack {
   static String seconds(int ms) => (ms / 1000).toStringAsFixed(6);
 
   static String tempo(double speed) {
+    if (!speed.isFinite || speed <= 0) {
+      throw ArgumentError.value(speed, 'speed', 'Must be finite and positive');
+    }
     final filters = <String>[];
     while (speed > 2) {
       filters.add('atempo=2');
