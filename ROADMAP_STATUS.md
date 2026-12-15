@@ -1,5 +1,10 @@
 # CutPro roadmap status
 
+## Planned — 120 FPS Motion Boost
+
+Target: convert 30 fps footage to 60 or 120 fps through motion-compensated frame interpolation, not merely duplicated frames. Preserve original playback duration and audio synchronization. Evaluate scene-cut handling, fast-motion artifacts, encoder support, memory/storage limits, cancellation and performance on Android. Status: proposed; no implementation or device validation yet.
+
+
 ## Caption management and launcher checkpoint
 
 Caption deletion, generated-group identity, multi-selection, caption templates, larger timeline lanes, portrait template browsing and packaged CutPro launcher assets have source and regression evidence. See the editor verification matrix for recording-by-recording comparisons. Device launcher appearance, actual Android caption gestures, independent word alignment, full in-app export and independent effect/filter ranges remain open.
