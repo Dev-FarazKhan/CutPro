@@ -22,7 +22,7 @@ class RenderJob extends ValueNotifier<RenderProgress> {
   static const minimumBytes = 32 * 1024 * 1024;
 
   static int reservation(int durationMs, int bitrateKbps) {
-    final estimated = (durationMs * bitrateKbps / 8).ceil();
+    final estimated = (math.max(0, durationMs) * math.max(0, bitrateKbps) / 8).ceil();
     return minimumBytes + math.min(estimated * 2, 1024 * 1024 * 1024);
   }
 
@@ -41,7 +41,7 @@ class RenderJob extends ValueNotifier<RenderProgress> {
   }
 
   void report(String label, double fraction, {bool cancellable = true}) {
-    if (_cancelled) return;
+    if (_cancelled || !fraction.isFinite) return;
     final next = fraction.clamp(value.fraction, 1.0);
     if (label != value.stage || next - value.fraction >= .004 || !cancellable) {
       value = (stage: label, fraction: next, cancellable: cancellable);
