@@ -1,51 +1,31 @@
 <div align="center">
-
-<img src="assets/cutpro.png" width="96" alt="CutPro logo">
-
-# CutPro
-
-**Edit. Caption. Create.**
-
-A mobile video editing studio for Android.  
-A multi-track creative workspace, native media processing and on-device intelligence.
-
-[![Build checks](https://github.com/farazkhan-lab/CutPro/actions/workflows/cutpro-checks.yml/badge.svg?branch=develop)](https://github.com/farazkhan-lab/CutPro/actions/workflows/cutpro-checks.yml)
-![Android](https://img.shields.io/badge/Android-101820?style=flat-square&logo=android&logoColor=3DDC84)
-![Flutter](https://img.shields.io/badge/Flutter-3.47.4-101820?style=flat-square&logo=flutter&logoColor=06B6D4)
-![Dart](https://img.shields.io/badge/Dart-3.13.3-101820?style=flat-square&logo=dart&logoColor=06B6D4)
-![Stage](https://img.shields.io/badge/Stage-In%20development-0891B2?style=flat-square)
-
-[Experience](#the-cutpro-experience) · [Features](#creative-toolkit) · [Architecture](#engineering) · [Installation](#getting-started) · [Roadmap](#quality--roadmap)
-
-<sub>Android-first academic engineering project · Muhammad Faraz Khan</sub>
-
+  <img src="assets/cutpro.png" alt="CutPro" width="100">
+  <h1>CutPro</h1>
+  <h3>Make every frame count.</h3>
+  <p>Mobile video editing. Precise creative control. On-device intelligence.</p>
+  <p>
+    <a href="https://github.com/farazkhan-lab/CutPro/actions/workflows/cutpro-checks.yml"><img src="https://github.com/farazkhan-lab/CutPro/actions/workflows/cutpro-checks.yml/badge.svg?branch=develop" alt="Build checks"></a>
+    <img src="https://img.shields.io/badge/Android-101820?style=flat-square&amp;logo=android&amp;logoColor=3DDC84" alt="Android">
+    <img src="https://img.shields.io/badge/Flutter-3.47.4-101820?style=flat-square&amp;logo=flutter&amp;logoColor=06B6D4" alt="Flutter">
+    <img src="https://img.shields.io/badge/Dart-3.13.3-101820?style=flat-square&amp;logo=dart&amp;logoColor=06B6D4" alt="Dart">
+    <img src="https://img.shields.io/badge/Status-In%20development-0891B2?style=flat-square" alt="In development">
+  </p>
+  <p><a href="#the-cutpro-experience">Experience</a> &nbsp;·&nbsp; <a href="#creative-toolkit">Features</a> &nbsp;·&nbsp; <a href="#engineering">Architecture</a> &nbsp;·&nbsp; <a href="#getting-started">Installation</a> &nbsp;·&nbsp; <a href="#quality--roadmap">Roadmap</a></p>
 </div>
 
 ---
 
 ## The CutPro experience
 
-Import footage, shape your story on a timeline, add expressive text and captions, refine sound and color, then render the result directly to your Android Gallery.
+A touch-first Android studio for turning raw footage into finished stories — from media import and multi-track editing to captions, color, sound and Gallery export.
 
-<table>
-<tr>
-<td width="33%" align="center"><sub>01 / ACCESS</sub><h3>Start creating</h3></td>
-<td width="33%" align="center"><sub>02 / OUTPUT</sub><h3>Make it yours</h3></td>
-<td width="33%" align="center"><sub>03 / QUALITY</sub><h3>Finish with precision</h3></td>
-</tr>
-<tr>
-<td align="center"><a href="docs/screenshots/sign-in.webp"><img src="docs/screenshots/sign-in.webp" width="230" alt="Email, Google and guest sign-in"></a></td>
-<td align="center"><a href="docs/screenshots/export-settings.webp"><img src="docs/screenshots/export-settings.webp" width="230" alt="MP4 export configuration"></a></td>
-<td align="center"><a href="docs/screenshots/export-resolution.webp"><img src="docs/screenshots/export-resolution.webp" width="230" alt="Selectable output resolutions"></a></td>
-</tr>
-<tr>
-<td align="center"><strong>Flexible entry</strong><br><sub>Email · Google · Guest</sub></td>
-<td align="center"><strong>Export workspace</strong><br><sub>Resolution · FPS · Bitrate</sub></td>
-<td align="center"><strong>Resolution control</strong><br><sub>360p to 2160p options</sub></td>
-</tr>
-</table>
+<p align="center">
+  <a href="docs/screenshots/sign-in.webp"><img src="docs/screenshots/framed-sign-in.svg" width="31%" alt="01 — Sign in: email, Google or guest"></a>
+  <a href="docs/screenshots/export-settings.webp"><img src="docs/screenshots/framed-export-settings.svg" width="31%" alt="02 — Export workspace: resolution, frame rate and bitrate"></a>
+  <a href="docs/screenshots/export-resolution.webp"><img src="docs/screenshots/framed-export-resolution.svg" width="31%" alt="03 — Output resolution: 360p to 2160p options"></a>
+</p>
 
-<p align="center"><a href="docs/screenshots/README.md"><strong>Explore the Android screenshot gallery →</strong></a><br><sub>Actual baseline app captures · Click to enlarge · Device capabilities may vary</sub></p>
+<p align="center"><a href="docs/screenshots/README.md"><strong>Explore the complete Android gallery →</strong></a><br><sub>Real baseline Android screenshots in presentation frames. Click a card for the original capture.</sub></p>
 
 ## Creative toolkit
 
