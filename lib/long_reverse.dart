@@ -26,6 +26,9 @@ class LongReverse {
   static const maximumVideoEdge = 1440;
 
   static List<({int start, int end})> slices(int from, int to, int fps) {
+    if (from < 0 || to <= from || fps <= 0) {
+      throw ArgumentError('Invalid reverse slice range or frame rate');
+    }
     final quantum = fps % 4 == 0 ? 250 : (fps.isEven ? 500 : 1000);
     final result = <({int start, int end})>[];
     for (var end = to; end > from;) {
