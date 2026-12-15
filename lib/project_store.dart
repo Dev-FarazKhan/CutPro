@@ -92,6 +92,7 @@ class ProjectStore {
 
   Future<void> _write(List<Map<String, dynamic>> snapshot) async {
     final main = await _mainFile();
+    await main.parent.create(recursive: true);
     final tmp = File('${main.path}.tmp');
     final bak = File('${main.path}.bak');
 
