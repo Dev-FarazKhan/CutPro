@@ -1,40 +1,27 @@
-# CutPro / Android gallery
+<div align="center">
+  <img src="../../assets/cutpro.png" width="64" alt="CutPro">
+  <h1>Inside CutPro</h1>
+  <p>Android interface gallery</p>
+  <p><a href="../../README.md">Back to CutPro</a> · <a href="../ANDROID_UI_AUDIT.md">UI audit</a></p>
+</div>
 
-A closer look at the app's account entry and output configuration.
+## Account entry & output configuration
 
-<p align="center"><a href="../../README.md">← Back to CutPro</a> &nbsp;·&nbsp; <a href="../ANDROID_UI_AUDIT.md">UI audit</a></p>
+<p align="center">
+  <a href="sign-in.webp"><img src="framed-sign-in.svg" width="31%" alt="Sign in"></a>
+  <a href="export-settings.webp"><img src="framed-export-settings.svg" width="31%" alt="Export workspace"></a>
+  <a href="export-resolution.webp"><img src="framed-export-resolution.svg" width="31%" alt="Resolution"></a>
+</p>
 
-## 01 — Enter the studio
+## Fine-tune the export
 
-<table>
-<tr>
-<td align="center" width="36%"><a href="sign-in.webp"><img src="sign-in.webp" width="228" alt="CutPro email, Google and guest sign-in"></a></td>
-<td valign="middle"><h3>Start your way.</h3><p>Sign in with email or Google, or continue as a guest. The interface provides account creation and password recovery controls.</p></td>
-</tr>
-</table>
+<p align="center">
+  <a href="export-frame-rate.webp"><img src="framed-export-frame-rate.svg" width="31%" alt="Frame rate"></a>
+  <a href="export-bitrate.webp"><img src="framed-export-bitrate.svg" width="31%" alt="Video bitrate"></a>
+</p>
 
-## 02 — Finish the edit
-
-<table>
-<tr>
-<td align="center" width="33%"><a href="export-settings.webp"><img src="export-settings.webp" width="228" alt="Export workspace"></a></td>
-<td align="center" width="33%"><a href="export-resolution.webp"><img src="export-resolution.webp" width="228" alt="Resolution options"></a></td>
-<td align="center" width="33%"><a href="export-frame-rate.webp"><img src="export-frame-rate.webp" width="228" alt="Frame-rate options"></a></td>
-</tr>
-<tr>
-<td align="center"><strong>Output settings</strong><br><sub>MP4 / H.264</sub></td>
-<td align="center"><strong>Resolution</strong><br><sub>360p–2160p</sub></td>
-<td align="center"><strong>Frame rate</strong><br><sub>24–60 fps</sub></td>
-</tr>
-</table>
-
-<table>
-<tr>
-<td align="center" width="36%"><a href="export-bitrate.webp"><img src="export-bitrate.webp" width="228" alt="Video bitrate options"></a></td>
-<td valign="middle"><h3>Control the output.</h3><p>Choose automatic quality or a target video bitrate from 2 to 35 Mb/s. Supported output combinations depend on device capabilities.</p></td>
-</tr>
-</table>
+<p align="center"><sub>Click any card to view the original screenshot at full size.</sub></p>
 
 ---
 
-<sub>Actual developer-supplied Android captures, December 14, 2026. Click any image to view it at full size. The public selection excludes account details, imported video frames and uncertain template assets. Screenshots show the baseline interface and available controls, not exhaustive functional acceptance or proof of every export combination.</sub>
+These are actual developer-supplied Android baseline captures from December 14, 2026, presented in uniform decorative frames. The original screenshots remain unchanged. The public selection excludes account details, imported video frames and uncertain template assets. Visible controls do not establish exhaustive feature acceptance or support for every output combination.
