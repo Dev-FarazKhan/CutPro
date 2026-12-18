@@ -18,4 +18,14 @@ void main() {
     expect(data.cues.single.startMs, 500);
     expect(data.cues.single.endMs, 1500);
   });
+
+  test('out-of-order native segments are sorted while ties stay stable', () {
+    final data = OfflineCaptionData.fromDecoded([
+      {'text': 'Later', 'startMs': 500, 'endMs': 800},
+      {'text': 'First tie', 'startMs': 0, 'endMs': 200},
+      {'text': 'Second tie', 'startMs': 0, 'endMs': 250},
+    ], timelineStart: 1000, durationMs: 1000, words: false);
+    expect(data.cues.map((cue) => cue.text), ['First tie', 'Second tie', 'Later']);
+    expect(data.cues.map((cue) => cue.startMs), [1000, 1000, 1500]);
+  });
 }
