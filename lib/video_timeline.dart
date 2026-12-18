@@ -42,7 +42,8 @@ class VideoTimelineSpan {
 }
 
 class VideoTimeline {
-  VideoTimeline(EditorProjectState project) {
+  VideoTimeline(EditorProjectState project)
+      : _sourceClips = project.clips, _sourcePath = project.videoPath, _fps = project.fps {
     var cursor = 0;
     spans = List.unmodifiable(
       project.clips.indexed.map((entry) {
@@ -58,31 +59,53 @@ class VideoTimeline {
       }),
     );
     durationMs = cursor;
+    _cuts = <int>{0, durationMs, for (final span in spans) ...[span.startMs, span.endMs]}
+        .toList()..sort();
   }
+
+  final List<VideoClipSegment> _sourceClips;
+  final String _sourcePath;
+  final int _fps;
+  late final List<int> _cuts;
+
+  /// Project snapshots share the clip list for non-video edits.
+  VideoTimeline forProject(EditorProjectState project) =>
+      identical(_sourceClips, project.clips) &&
+          _sourcePath == project.videoPath && _fps == project.fps
+      ? this : VideoTimeline(project);
 
   late final List<VideoTimelineSpan> spans;
   late final int durationMs;
 
   int stepFrame(int timelineMs, int direction, int fps) {
+    final time = timelineMs.clamp(0, durationMs);
+    if (direction == 0) return time;
     final rate = fps.clamp(1, 120);
-    final frame = (timelineMs * rate / 1000).round() + direction;
+    final nearest = (time * rate / 1000).round();
+    final nearestMs = (nearest * 1000 / rate).round();
+    // An off-grid playhead must visit the next frame, not skip over it.
+    final correction = direction > 0 && nearestMs > time
+        ? -1 : direction < 0 && nearestMs < time ? 1 : 0;
+    final frame = nearest + direction + correction;
     return (frame * 1000 / rate).round().clamp(0, durationMs);
   }
 
   int snapToCut(int timelineMs, int toleranceMs) {
-    final index = indexAt(timelineMs);
-    if (index < 0) return 0;
-    final span = spans[index];
-    final cuts = [
-      span.startMs,
-      span.endMs,
-      if (index + 1 < spans.length) spans[index + 1].startMs,
-      if (index > 0) spans[index - 1].endMs,
-    ];
-    final nearest = cuts.reduce(
-      (a, b) => (timelineMs - a).abs() <= (timelineMs - b).abs() ? a : b,
-    );
-    return (timelineMs - nearest).abs() <= toleranceMs ? nearest : timelineMs;
+    final time = timelineMs.clamp(0, durationMs);
+    var left = 0;
+    var right = _cuts.length - 1;
+    while (left < right) {
+      final mid = (left + right) ~/ 2;
+      if (_cuts[mid] < time) {
+        left = mid + 1;
+      } else {
+        right = mid;
+      }
+    }
+    final upper = _cuts[left];
+    final lower = left > 0 ? _cuts[left - 1] : upper;
+    final nearest = time - lower <= upper - time ? lower : upper;
+    return (time - nearest).abs() <= toleranceMs ? nearest : time;
   }
 
   int indexAt(int timelineMs) {

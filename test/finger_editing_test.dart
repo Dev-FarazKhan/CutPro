@@ -37,9 +37,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1400));
     expect(saves.last.textLayers.single.startMs, greaterThan(500));
     expect(saves.last.textLayers.single.endMs - saves.last.textLayers.single.startMs, 1200);
+    final moved = saves.last.textLayers.single.startMs;
     await tester.tap(find.byTooltip('Undo'));
     await tester.pump(const Duration(milliseconds: 1400));
     expect(saves.last.textLayers.single.startMs, 500);
+    await tester.tap(find.byTooltip('Redo'));
+    await tester.pump(const Duration(milliseconds: 1400));
+    expect(saves.last.textLayers.single.startMs, moved);
+    expect(saves.last.textLayers.single.endMs, moved + 1200);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });

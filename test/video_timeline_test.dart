@@ -56,4 +56,33 @@ void main() {
       expect(VideoTimeline(project.copyWith(clips: [])).indexAt(0), -1);
     },
   );
+
+  test('frame stepping is directional from both on-grid and off-grid positions', () {
+    final timeline = VideoTimeline(project);
+    expect(timeline.stepFrame(20, 1, 30), 33);
+    expect(timeline.stepFrame(20, -1, 30), 0);
+    expect(timeline.stepFrame(33, 1, 30), 67);
+    expect(timeline.stepFrame(60, -1, 30), 33);
+    expect(timeline.stepFrame(20, 2, 30), 67);
+    expect(timeline.stepFrame(0, -1, 30), 0);
+    expect(timeline.stepFrame(5000, 1, 30), 5000);
+    expect(timeline.stepFrame(20, 0, 30), 20);
+  });
+
+  test('cut snapping stays bounded and resolves ties to the earlier edge', () {
+    final timeline = VideoTimeline(project);
+    expect(timeline.snapToCut(960, 50), 1000);
+    expect(timeline.snapToCut(960, 20), 960);
+    expect(timeline.snapToCut(500, 500), 0);
+    expect(timeline.snapToCut(-50, 0), 0);
+    expect(timeline.snapToCut(5200, 0), 5000);
+  });
+
+  test('non-video edits reuse the timeline; video changes rebuild it', () {
+    final timeline = VideoTimeline(project);
+    expect(timeline.forProject(project.copyWith(title: 'Renamed')), same(timeline));
+    expect(timeline.forProject(project.copyWith(fps: 30)), isNot(same(timeline)));
+    expect(timeline.forProject(project.copyWith(videoPath: 'new.mp4')), isNot(same(timeline)));
+    expect(timeline.forProject(project.copyWith(clips: [second, first])), isNot(same(timeline)));
+  });
 }

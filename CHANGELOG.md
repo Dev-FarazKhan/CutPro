@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Keep trim and move operations within valid timeline boundaries, even with malformed blocked ranges.
+- Step to the next or previous frame from off-grid playhead positions, and cache cut boundaries and unchanged video timelines.
+- Keep discrete edits separate from pending slider gestures in undo history; verify range drag undo and redo.
+- Report preview readiness only after a successful seek and prevent retired player cleanup failures from blocking subsequent seeks.
+
 - Reject invalid subtitle timestamps and ranges, normalize subtitle line endings, and retain deterministic cue order.
 - Keep empty speed curves at normal playback during rendering; validate stepped ramps and clip speed limits.
 - Safely parse silence detection timestamps; handle invalid ranges without exceptions.
