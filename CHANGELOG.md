@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Reject invalid subtitle timestamps and ranges, normalize subtitle line endings, and retain deterministic cue order.
+- Keep empty speed curves at normal playback during rendering; validate stepped ramps and clip speed limits.
+- Safely parse silence detection timestamps; handle invalid ranges without exceptions.
+- Bound pending preview work, cache only successful previews, and allow transient failures to retry.
+- Saturate export storage reservations and report final progress and cancellation-state changes reliably.
+- Refresh repository URLs and the default-branch CI badge following the GitHub account rename.
+
 - Added repository contribution and review processes.
 - Previous development imported as a traceable baseline; see [archive provenance](docs/ARCHIVE_IMPORT.md).
 

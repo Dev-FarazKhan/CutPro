@@ -4,7 +4,7 @@
   <h3>Make every frame count.</h3>
   <p>Mobile video editing. Precise creative control. On-device intelligence.</p>
   <p>
-    <a href="https://github.com/farazkhan-lab/CutPro/actions/workflows/cutpro-checks.yml"><img src="https://github.com/farazkhan-lab/CutPro/actions/workflows/cutpro-checks.yml/badge.svg?branch=develop" alt="Build checks"></a>
+    <a href="https://github.com/Dev-FarazKhan/CutPro/actions/workflows/cutpro-checks.yml"><img src="https://github.com/Dev-FarazKhan/CutPro/actions/workflows/cutpro-checks.yml/badge.svg?branch=main" alt="Build checks"></a>
     <img src="https://img.shields.io/badge/Android-101820?style=flat-square&amp;logo=android&amp;logoColor=3DDC84" alt="Android">
     <img src="https://img.shields.io/badge/Flutter-3.47.4-101820?style=flat-square&amp;logo=flutter&amp;logoColor=06B6D4" alt="Flutter">
     <img src="https://img.shields.io/badge/Dart-3.13.3-101820?style=flat-square&amp;logo=dart&amp;logoColor=06B6D4" alt="Dart">
@@ -85,7 +85,7 @@ flowchart LR
 **Requirements:** Flutter 3.47.4 / Dart 3.13.3 (tested baseline), Android SDK, compatible JDK/Gradle, Android NDK, CMake 3.22.1 and an Android device or emulator.
 
 ```bash
-git clone https://github.com/farazkhan-lab/CutPro.git
+git clone https://github.com/Dev-FarazKhan/CutPro.git
 cd CutPro
 flutter doctor
 ```
@@ -124,7 +124,7 @@ Output: `build/app/outputs/flutter-apk/app-debug.apk`. Updating an installed app
 - **Device smoke checks:** 7/7 basic checks reported passing on Android 17.
 - **Release acceptance:** In progress.
 
-[Live CI](https://github.com/farazkhan-lab/CutPro/actions) · [Device results](docs/ANDROID_SMOKE_RESULTS_2026-12-14.md) · [Roadmap](ROADMAP_STATUS.md) · [Changelog](CHANGELOG.md)
+[Live CI](https://github.com/Dev-FarazKhan/CutPro/actions) · [Device results](docs/ANDROID_SMOKE_RESULTS_2026-12-14.md) · [Roadmap](ROADMAP_STATUS.md) · [Changelog](CHANGELOG.md)
 
 <details>
 <summary><strong>Project documentation & development notes</strong></summary>
@@ -148,6 +148,6 @@ CutPro is an Android-first academic project in active development. Initial histo
 
 **Make every frame count.**
 
-Developed by [Muhammad Faraz Khan](https://github.com/farazkhan-lab) · [Report an issue](https://github.com/farazkhan-lab/CutPro/issues)
+Developed by [Muhammad Faraz Khan](https://github.com/Dev-FarazKhan) · [Report an issue](https://github.com/Dev-FarazKhan/CutPro/issues)
 
 </div>
