@@ -316,18 +316,21 @@ class _AuthScreenState extends State<AuthScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Container(
-                      width: 62,
-                      height: 62,
-                      margin: const EdgeInsets.symmetric(horizontal: 150),
-                      decoration: BoxDecoration(
+                    Center(
+                      child: ClipRRect(
                         borderRadius: BorderRadius.circular(16),
-                        gradient: CP.brandGradient,
-                      ),
-                      child: const Icon(
-                        Icons.content_cut_rounded,
-                        color: Colors.black,
-                        size: 30,
+                        child: Image.asset(
+                          'assets/cutpro.png',
+                          width: 62,
+                          height: 62,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const SizedBox(
+                            width: 62,
+                            height: 62,
+                            child: Icon(Icons.content_cut_rounded,
+                                color: CP.primary, size: 30),
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 14),

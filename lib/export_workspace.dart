@@ -107,12 +107,21 @@ class _ExportSettingsScreenState extends State<ExportSettingsScreen> {
                     if (value != null) setState(() => _bitrate = value);
                   },
                 ),
-                if (_bitrate > 0)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10),
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text(
+                    _bitrate > 0
+                        ? 'Estimated video size: ${(_bitrate * widget.project.totalTimelineMs / 8000000).toStringAsFixed(1)} MB (video only; excludes audio and container overhead).'
+                        : 'Automatic quality: final file size depends on the rendered content.',
+                    style: const TextStyle(color: CP.textMed),
+                  ),
+                ),
+                if (_resolution == '2160p' || _fps >= 60)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 10),
                     child: Text(
-                      'Estimated video size ${(_bitrate * widget.project.totalTimelineMs / 8000000).toStringAsFixed(1)} MB',
-                      style: const TextStyle(color: CP.textMed),
+                      'Higher resolutions and frame rates can increase render time and storage use.',
+                      style: TextStyle(color: CP.textMed),
                     ),
                   ),
                 const SizedBox(height: 24),

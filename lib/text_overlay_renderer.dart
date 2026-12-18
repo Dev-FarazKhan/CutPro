@@ -146,8 +146,10 @@ class TextOverlayLayout {
   }
 
   static bool supported(TextLayerItem t) =>
-      t.text.isNotEmpty &&
+      t.text.trim().isNotEmpty &&
       t.text.length <= 4000 &&
+      t.startMs >= 0 &&
+      t.endMs > t.startMs &&
       MotionPath(t.objectMotion).valid &&
       KeyframeCurve(t.keyframes)
           .validFor(t.endMs - t.startMs, KeyframeCurve.textProperties) &&

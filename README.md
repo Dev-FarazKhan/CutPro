@@ -1,41 +1,153 @@
-# CutPro
+<div align="center">
+  <img src="assets/cutpro.png" alt="CutPro" width="100">
+  <h1>CutPro</h1>
+  <h3>Make every frame count.</h3>
+  <p>Mobile video editing. Precise creative control. On-device intelligence.</p>
+  <p>
+    <a href="https://github.com/farazkhan-lab/CutPro/actions/workflows/cutpro-checks.yml"><img src="https://github.com/farazkhan-lab/CutPro/actions/workflows/cutpro-checks.yml/badge.svg?branch=develop" alt="Build checks"></a>
+    <img src="https://img.shields.io/badge/Android-101820?style=flat-square&amp;logo=android&amp;logoColor=3DDC84" alt="Android">
+    <img src="https://img.shields.io/badge/Flutter-3.47.4-101820?style=flat-square&amp;logo=flutter&amp;logoColor=06B6D4" alt="Flutter">
+    <img src="https://img.shields.io/badge/Dart-3.13.3-101820?style=flat-square&amp;logo=dart&amp;logoColor=06B6D4" alt="Dart">
+    <img src="https://img.shields.io/badge/Status-In%20development-0891B2?style=flat-square" alt="In development">
+  </p>
+  <p><a href="#the-cutpro-experience">Experience</a> &nbsp;·&nbsp; <a href="#creative-toolkit">Features</a> &nbsp;·&nbsp; <a href="#engineering">Architecture</a> &nbsp;·&nbsp; <a href="#getting-started">Installation</a> &nbsp;·&nbsp; <a href="#quality--roadmap">Roadmap</a></p>
+</div>
 
-**Android video editing studio built with Flutter and Dart.**
+---
 
-![Platform](https://img.shields.io/badge/platform-Android-3DDC84)
-![Flutter](https://img.shields.io/badge/Flutter-Dart-02569B)
-![Status](https://img.shields.io/badge/status-in%20development-orange)
+## The CutPro experience
 
-## About
+A touch-first Android studio for turning raw footage into finished stories — from media import and multi-track editing to captions, color, sound and Gallery export.
 
-CutPro is an academic mobile video editing project by Muhammad Faraz Khan. It brings media management, timeline-based editing and video rendering into one workspace.
+<p align="center">
+  <a href="docs/screenshots/sign-in.webp"><img src="docs/screenshots/framed-sign-in.svg" width="31%" alt="01 — Sign in: email, Google or guest"></a>
+  <a href="docs/screenshots/export-settings.webp"><img src="docs/screenshots/framed-export-settings.svg" width="31%" alt="02 — Export workspace: resolution, frame rate and bitrate"></a>
+  <a href="docs/screenshots/export-resolution.webp"><img src="docs/screenshots/framed-export-resolution.svg" width="31%" alt="03 — Output resolution: 360p to 2160p options"></a>
+</p>
 
-## Development scope
+<p align="center"><a href="docs/screenshots/README.md"><strong>Explore the complete Android gallery →</strong></a><br><sub>Real baseline Android screenshots in presentation frames. Click a card for the original capture.</sub></p>
 
-The supplied development snapshots contain implementations for:
+## Creative toolkit
 
-- Email and Google authentication, guest mode and local project management.
-- Media import, timeline editing, trimming, transitions, speed controls and keyframes.
-- Text, captions, visual overlays, audio mixing and export configuration.
-- Offline speech recognition, image segmentation and noise reduction.
-- Editable starter templates and rendered video verification.
+**Everything you need to shape your next video.**
 
-Features are under development. Physical-device acceptance, caption accuracy, export performance and distribution checks are not yet complete. The repository is being populated from existing development snapshots; the descriptions above are not claims that all features are production-ready.
+- **Timeline** — Trim, split, reverse, freeze, reorder & undo.
+- **Auto captions** — On-device transcription, word timing & SRT.
+- **Text & typography** — Custom fonts, animated titles & overlays.
+- **Audio** — Mix tracks, reduce noise & control volume.
+- **Color & effects** — Filters, curves, LUTs & color correction.
+- **Motion** — Keyframes, transitions, speed curves & transforms.
+- **Projects** — Starter templates, local drafts & project recovery.
 
-## Technology
+[Explore the full feature matrix →](EDITOR_VERIFICATION_MATRIX.md)
 
-Flutter • Dart • Kotlin • Android NDK / C++ • Firebase • FFmpeg • Whisper.cpp • LiteRT
+## On-device intelligence
 
-## Local setup
+**Whisper.cpp** · Speech recognition  
+**LiteRT / MediaPipe** · Image inference & person segmentation  
+**RNNoise** · Audio noise reduction
 
-Once source import is complete, install Flutter and the Android SDK, configure your own Firebase Android application, run `flutter pub get`, and use `flutter analyze`, `flutter test` and `flutter run` as appropriate. Native AI artifacts and Android NDK/CMake requirements must also be available. Firebase configuration and signing secrets are deliberately not published.
+<sub>Speech models require an initial download. Firebase account services require connectivity. Model performance and accuracy vary by device and media.</sub>
 
-## Development history
+## Export your way
 
-Earlier work is being imported from available source archives. Reconstructed commits will use their actual import dates and will not be presented as original historical commits. Future changes will be recorded as they occur.
+<div align="center">
 
-## Licensing
+<h3>Up to 4K &nbsp; · &nbsp; Up to 60 fps &nbsp; · &nbsp; MP4 / H.264</h3>
 
-No blanket open-source license has been selected for CutPro. Third-party components retain their respective licenses and notices. Review the dependency licensing evidence before distributing binaries.
+**6 aspect ratios** &nbsp;·&nbsp; **Auto or manual bitrate** &nbsp;·&nbsp; **Android Gallery**
 
-**Developer:** [Muhammad Faraz Khan](https://github.com/farazkhan-lab)
+</div>
+
+<sub>Selectable settings, subject to device and encoder support. Not every combination has been verified.</sub>
+
+## Engineering
+
+```mermaid
+flowchart LR
+    A["Flutter UI"] --> B["Timeline & project state"]
+    B --> C["Preview & composition"]
+    B --> D["Audio & captions"]
+    D --> N["On-device AI"]
+    C --> R["FFmpeg renderer"]
+    D --> R
+    R --> G["Android Gallery"]
+```
+
+<sub>Conceptual architecture.</sub>
+
+**Built with** Flutter, Dart, Kotlin, C/C++, FFmpeg, Whisper.cpp, LiteRT, MediaPipe, RNNoise and Firebase.
+
+`lib/` App & editor · `android/` Native runtime · `assets/` Creative resources · `test/` Regression tests · `docs/` Engineering records
+
+## Getting started
+
+**Requirements:** Flutter 3.47.4 / Dart 3.13.3 (tested baseline), Android SDK, compatible JDK/Gradle, Android NDK, CMake 3.22.1 and an Android device or emulator.
+
+```bash
+git clone https://github.com/farazkhan-lab/CutPro.git
+cd CutPro
+flutter doctor
+```
+
+Configure your own Firebase Android app (`com.example.cutpro`), authentication providers and Firestore. Add `android/app/google-services.json` and register signing fingerprints for Google Sign-In. Firebase initializes before guest entry; private credentials and signing keys are excluded from Git.
+
+```bash
+flutter pub get
+flutter analyze
+flutter test
+flutter devices
+flutter run -d <android-device-id>
+```
+
+<details>
+<summary><strong>Build an Android APK</strong></summary>
+
+```bash
+flutter build apk --debug
+```
+
+Output: `build/app/outputs/flutter-apk/app-debug.apk`. Updating an installed app requires matching signing credentials. Media regression tests may require local FFmpeg.
+
+</details>
+
+## Quality & roadmap
+
+### Coming next — 120 FPS Motion Boost
+
+**30 FPS → 60 / 120 FPS** · Motion-compensated frame interpolation for smoother video, while preserving playback duration and audio synchronization.
+
+<sub>Planned feature, not yet implemented. Interpolated frames are synthesized, not native camera frames; availability will depend on device performance and encoder support.</sub>
+
+- **Static analysis:** No issues reported (Dec 14, 2026).
+- **Android debug build:** Successful, developer-reported.
+- **Device smoke checks:** 7/7 basic checks reported passing on Android 17.
+- **Release acceptance:** In progress.
+
+[Live CI](https://github.com/farazkhan-lab/CutPro/actions) · [Device results](docs/ANDROID_SMOKE_RESULTS_2026-12-14.md) · [Roadmap](ROADMAP_STATUS.md) · [Changelog](CHANGELOG.md)
+
+<details>
+<summary><strong>Project documentation & development notes</strong></summary>
+
+- [Development plan](docs/DEVELOPMENT_PLAN.md)
+- [Implementation report](IMPLEMENTATION_REPORT.md)
+- [Verification matrix](EDITOR_VERIFICATION_MATRIX.md)
+- [Archive provenance](docs/ARCHIVE_IMPORT.md)
+- [Dependencies & licensing](DEPENDENCIES_AND_LICENSES.md)
+- [Contributing](CONTRIBUTING.md)
+
+CutPro is an Android-first academic project in active development. Initial history includes reconstructed snapshot imports, not recovered original chronology. No blanket open-source license has been selected; review dependency and asset licensing before redistribution. Production signing and release clearance remain pending.
+
+</details>
+
+---
+
+<div align="center">
+
+<img src="assets/cutpro.png" width="42" alt="CutPro">
+
+**Make every frame count.**
+
+Developed by [Muhammad Faraz Khan](https://github.com/farazkhan-lab) · [Report an issue](https://github.com/farazkhan-lab/CutPro/issues)
+
+</div>

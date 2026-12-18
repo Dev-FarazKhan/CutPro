@@ -48,6 +48,7 @@ class SpeedCurve {
   }
 
   double rateAt(double progress) {
+    if (points.isEmpty) return 1;
     for (var i = 1; i < points.length; i++) {
       final from = points[i - 1];
       final to = points[i];
@@ -70,6 +71,7 @@ class SpeedCurve {
 
   double mappedFraction(double sourceProgress) {
     final progress = sourceProgress.clamp(0.0, 1.0);
+    if (points.isEmpty) return progress;
     var result = 0.0;
     for (var i = 1; i < points.length; i++) {
       final from = points[i - 1];
@@ -83,6 +85,7 @@ class SpeedCurve {
   }
 
   double sourceFraction(double mappedFraction) {
+    if (points.isEmpty) return mappedFraction.clamp(0.0, 1.0);
     var left = 0.0;
     var right = 1.0;
     for (var iteration = 0; iteration < 24; iteration++) {

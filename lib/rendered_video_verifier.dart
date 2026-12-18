@@ -11,7 +11,8 @@ class RenderedVideoVerifier {
   }) {
     final streams = media?['streams'];
     final format = media?['format'];
-    if (streams is! List || format is! Map || timelineMs <= 0 || fps <= 0) {
+    if (streams is! List || format is! Map || timelineMs <= 0 || fps <= 0 ||
+        width <= 0 || height <= 0 || clipCount <= 0) {
       return false;
     }
 
