@@ -167,7 +167,10 @@ class AudioMixTrack {
       inputs.write('[music$input]');
     }
     filters.add(
-      '${inputs}amix=inputs=${tracks.length + 1}:duration=first:normalize=0[mix]',
+      // Preserve ordinary gains but catch peaks when several tracks overlap.
+      // Delay compensation keeps the processing aligned with video and captions.
+      '${inputs}amix=inputs=${tracks.length + 1}:duration=first:normalize=0,'
+          'alimiter=limit=0.95:level=0:latency=1[mix]',
     );
     return filters;
   }

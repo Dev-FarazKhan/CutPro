@@ -24,4 +24,22 @@ void main() {
     expect(data.phraseFallbacks, 1);
     expect(data.cues.single.text, 'one two');
   });
+
+  test('overlapping or out-of-phrase words retain the original phrase', () {
+    for (final second in [
+      {'text': 'two', 'startMs': 300, 'endMs': 800},
+      {'text': 'two', 'startMs': 500, 'endMs': 1200},
+    ]) {
+      final data = OfflineCaptionData.fromDecoded([
+        {'text': 'one two', 'startMs': 0, 'endMs': 1000, 'words': [
+          {'text': 'one', 'startMs': 0, 'endMs': 450}, second,
+        ]},
+      ], timelineStart: 500, durationMs: 2000, words: false, highlight: true);
+      expect(data.phraseFallbacks, 1);
+      expect(data.cues.single.text, 'one two');
+      expect(data.cues.single.highlightedWord, -1);
+      expect(data.cues.single.startMs, 500);
+      expect(data.cues.single.endMs, 1500);
+    }
+  });
 }

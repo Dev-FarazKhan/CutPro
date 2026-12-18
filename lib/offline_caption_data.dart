@@ -96,7 +96,16 @@ class OfflineCaptionData {
       if (words || highlight) fallbacks++;
       result.add(cue);
     }
-    return OfflineCaptionData(List.unmodifiable(result), fallbacks, estimatedWordTimings: estimates);
+    // Native segments may arrive out of order; retain the original order for
+    // equally timed cues so the review and window merge remain deterministic.
+    final ordered = result.indexed.toList()..sort((a, b) {
+      final byStart = a.$2.startMs.compareTo(b.$2.startMs);
+      return byStart == 0 ? a.$1.compareTo(b.$1) : byStart;
+    });
+    return OfflineCaptionData(
+      List.unmodifiable(ordered.map((entry) => entry.$2)),
+      fallbacks, estimatedWordTimings: estimates,
+    );
   }
 
   static List<OfflineCue>? _verifiedWords(
@@ -108,6 +117,16 @@ class OfflineCaptionData {
     final parsed = <OfflineCue>[];
     var previousEnd = cue.startMs;
     for (final item in nativeWords) {
+      // Do not silently shift an overlapping or out-of-range word to make
+      // its timing look reliable. Keep the complete phrase instead.
+      if (item is! Map) return null;
+      final start = item['startMs'];
+      final end = item['endMs'];
+      if (start is! int || end is! int ||
+          start < previousEnd - offset || end > cue.endMs - offset ||
+          end <= start) {
+        return null;
+      }
       final word = _cue(item, previousEnd - offset, cue.endMs - offset,
           offset, animated: true);
       if (word == null) return null;

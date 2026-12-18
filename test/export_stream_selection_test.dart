@@ -21,4 +21,14 @@ void main() {
   test('invalid clip count is rejected even for otherwise valid media', () {
     expect(verify([video, audio], clips: 0), isFalse);
   });
+
+  test('export requires a single valid stereo AAC soundtrack when reported', () {
+    final valid = {...audio, 'duration': '8.021', 'sample_rate': '48000', 'channels': 2};
+    expect(verify([video, valid]), isTrue);
+    expect(verify([video, valid, valid]), isFalse);
+    expect(verify([video, {...valid, 'duration': '2.000'}]), isFalse);
+    expect(verify([video, {...valid, 'channels': 1}]), isFalse);
+    expect(verify([video, {...valid, 'sample_rate': '44100'}]), isFalse);
+    expect(verify([video, {...valid, 'codec_name': 'opus'}]), isFalse);
+  });
 }

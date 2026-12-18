@@ -23,11 +23,14 @@ class RenderedVideoVerifier {
     });
     if (videoStreams.length != 1) return false;
     final video = videoStreams.single;
-    final hasAudio = streams.whereType<Map>().any(
-      (stream) =>
-          stream['codec_type'] == 'audio' && stream['codec_name'] == 'aac',
+    final audioStreams = streams.whereType<Map>().where(
+      (stream) => stream['codec_type'] == 'audio',
     );
-    if (!hasAudio ||
+    if (audioStreams.length != 1) return false;
+    final audio = audioStreams.single;
+    if (audio['codec_name'] != 'aac' ||
+        (audio['channels'] != null && _number(audio['channels']) != 2) ||
+        (audio['sample_rate'] != null && _number(audio['sample_rate']) != 48000) ||
         video['codec_name'] != 'h264' ||
         video['pix_fmt'] != 'yuv420p' ||
         _number(video['width']) != width ||
@@ -48,6 +51,14 @@ class RenderedVideoVerifier {
     if (videoDuration != null &&
         videoDuration != 'N/A' &&
         !_durationMatches(videoDuration, timelineSeconds, durationTolerance)) {
+      return false;
+    }
+
+    // A valid video/container can still contain a truncated soundtrack.
+    final audioDuration = audio['duration'];
+    if (audioDuration != null &&
+        audioDuration != 'N/A' &&
+        !_durationMatches(audioDuration, timelineSeconds, durationTolerance + .05)) {
       return false;
     }
 
