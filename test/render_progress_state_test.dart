@@ -15,6 +15,18 @@ void main() {
     expect(job.value.cancellable, isFalse);
   });
 
+  test('completion and cancellation state changes are never throttled', () {
+    final job = RenderJob();
+    addTearDown(job.dispose);
+    job.report('Encoding', .999);
+    job.report('Encoding', .999, cancellable: false);
+    expect(job.value.cancellable, isFalse);
+    job.report('Encoding', .999, cancellable: true);
+    expect(job.value.cancellable, isTrue);
+    job.report('Encoding', 1);
+    expect(job.value.fraction, 1);
+  });
+
   test('cancelled job rejects subsequent work', () async {
     final job = RenderJob();
     addTearDown(job.dispose);
