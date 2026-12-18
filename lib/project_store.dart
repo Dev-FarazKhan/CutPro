@@ -141,10 +141,8 @@ class ProjectStore {
       // A damaged primary must never replace the last readable backup.
       if (await _tryRead(main) != null) {
         await main.copy(backupTemp.path);
-        if (await bak.exists()) await bak.delete();
         await backupTemp.rename(bak.path);
       }
-      if (await main.exists()) await main.delete();
       await tmp.rename(main.path);
     } finally {
       for (final file in [tmp, backupTemp]) {
