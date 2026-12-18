@@ -10,6 +10,12 @@ import 'editor_models.dart';
 import 'video_timeline.dart';
 
 class TimelineMedia {
+  TimelineMedia({Future<Uint8List?> Function(List<String>, String)? generate})
+    : _generateOverride = generate;
+
+  static const _maxEntries = 48;
+  static const _maxPending = 8;
+  final Future<Uint8List?> Function(List<String>, String)? _generateOverride;
   final _cache = <(String, int, int), Future<Uint8List?>>{};
   Future<void> _queue = Future.value();
   bool _disposed = false;
@@ -41,10 +47,11 @@ class TimelineMedia {
 
   Future<Uint8List?> waveform(AudioTrackItem item, int timelineMs) {
     final track = AudioMixTrack(item);
+    if (!track.valid) return Future.value(null);
     final length =
         ((timelineMs - item.startMs).clamp(0, item.durationMs) * item.speed)
             .round();
-    if (length <= 0 || !track.valid) return Future.value(null);
+    if (length <= 0) return Future.value(null);
     return _load(
       (item.filePath, track.sourceStartMs, length),
       [
@@ -72,19 +79,29 @@ class TimelineMedia {
     List<String> args,
     String extension,
   ) {
+    if (_disposed) return Future.value(null);
     final cached = _cache.remove(key);
     if (cached != null) {
       _cache[key] = cached;
       return cached;
     }
-    if (_disposed || _cache.length >= 48 && _queueDepth >= 8) {
-      return Future.value(null);
-    }
-    if (_cache.length >= 48) _cache.remove(_cache.keys.first);
+    if (_queueDepth >= _maxPending) return Future.value(null);
+    if (_cache.length >= _maxEntries) _cache.remove(_cache.keys.first);
     _queueDepth++;
-    final next = _queue.then((_) => _generate(args, extension));
-    _queue = next.then<void>((_) {
+    final next = _queue.then((_) async {
+      if (_disposed) return null;
+      try {
+        final result = await (_generateOverride ?? _generate)(args, extension);
+        return _disposed ? null : result;
+      } catch (_) {
+        // A preview failure must not poison the serialized queue.
+        return null;
+      }
+    });
+    _queue = next.then<void>((result) {
       _queueDepth--;
+      // Retry transient errors when a thumbnail/waveform is requested again.
+      if (result == null && identical(_cache[key], next)) _cache.remove(key);
     });
     _cache[key] = next;
     return next;
