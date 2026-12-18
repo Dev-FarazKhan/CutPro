@@ -293,10 +293,10 @@ Iterable<CaptionAudioWindow> captionAudioWindows(
     throw ArgumentError('Caption duration and context must be nonnegative, and the window must be positive.');
   }
   for (var start = 0; start < durationMs;) {
-    final end = start + math.min(targetMs, durationMs - start);
+    final end = targetMs < durationMs - start ? start + targetMs : durationMs;
     yield (
       from: math.max(0, start - contextMs),
-      to: end + math.min(contextMs, durationMs - end),
+      to: contextMs < durationMs - end ? end + contextMs : durationMs,
       ownsFrom: start,
       ownsTo: end,
     );
