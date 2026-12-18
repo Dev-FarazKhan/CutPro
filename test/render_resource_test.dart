@@ -41,6 +41,13 @@ void main() {
       );
       expect((await store.loadAll()).single.title, 'Recovered journal');
       await File('$path.tmp').writeAsString('interrupted');
+      // The validated journal is now the durable primary, so an invalid
+      // leftover temporary file must not hide it.
+      expect((await store.loadAll()).single.title, 'Recovered journal');
+
+      // The earlier known-good backup must still be available if the
+      // promoted primary is later damaged.
+      await File(path).writeAsString('corrupted again');
       expect((await store.loadAll()).single.title, 'Backup');
     },
   );
