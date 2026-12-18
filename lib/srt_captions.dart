@@ -1,6 +1,8 @@
 typedef SrtCue = ({int startMs, int endMs, String text});
 
 class SrtCaptions {
+  // Keep integer millisecond timestamps exact on all supported Dart targets.
+  static const _maxTimestampMs = 9007199254740991;
   static final _timing = RegExp(
     r'^(\d{2,}:\d{2}:\d{2},\d{3})\s+-->\s+(\d{2,}:\d{2}:\d{2},\d{3})$',
   );
@@ -36,11 +38,20 @@ class SrtCaptions {
   }
 
   static int _parseTime(String value) {
-    final parts = value.split(RegExp('[:,]')).map(int.parse).toList();
-    if (parts[1] >= 60 || parts[2] >= 60) {
+    final parts = value.split(RegExp('[:,]'));
+    final hours = int.tryParse(parts[0]);
+    final minutes = int.parse(parts[1]);
+    final seconds = int.parse(parts[2]);
+    final milliseconds = int.parse(parts[3]);
+    final remainder = (minutes * 60 + seconds) * 1000 + milliseconds;
+    if (hours == null ||
+        hours < 0 ||
+        minutes >= 60 ||
+        seconds >= 60 ||
+        hours > (_maxTimestampMs - remainder) ~/ 3600000) {
       throw const FormatException('Invalid SRT timestamp.');
     }
-    return ((parts[0] * 60 + parts[1]) * 60 + parts[2]) * 1000 + parts[3];
+    return hours * 3600000 + remainder;
   }
 
   static String _time(int ms) {
@@ -50,13 +61,27 @@ class SrtCaptions {
   }
 
   static String encode(Iterable<SrtCue> cues) {
-    final sorted = [...cues]..sort((a, b) => a.startMs.compareTo(b.startMs));
+    final sorted = cues.indexed.toList()..sort((a, b) {
+      final byStart = a.$2.startMs.compareTo(b.$2.startMs);
+      return byStart == 0 ? a.$1.compareTo(b.$1) : byStart;
+    });
     final output = StringBuffer();
     for (var i = 0; i < sorted.length; i++) {
-      final cue = sorted[i];
+      final cue = sorted[i].$2;
+      final text = cue.text
+          .replaceAll('\r\n', '\n')
+          .replaceAll('\r', '\n')
+          .trim()
+          .replaceAll(RegExp(r'\n[ \t]*\n+'), '\n');
+      if (cue.startMs < 0 ||
+          cue.endMs <= cue.startMs ||
+          cue.endMs > _maxTimestampMs ||
+          text.isEmpty) {
+        throw const FormatException('Invalid SRT cue.');
+      }
       output.writeln(i + 1);
       output.writeln('${_time(cue.startMs)} --> ${_time(cue.endMs)}');
-      output.writeln(cue.text.trim().replaceAll(RegExp(r'\n[ \t]*\n+'), '\n'));
+      output.writeln(text);
       output.writeln();
     }
     return output.toString();
