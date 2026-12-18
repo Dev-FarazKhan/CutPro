@@ -38,4 +38,29 @@ void main() {
     expect(edit.resolve(TimelineRangeHandle.start, 500), (start: 1500, end: 3000));
     expect(edit.resolve(TimelineRangeHandle.body, 500), (start: 1500, end: 3500));
   });
+
+  test('ignores malformed obstacles and clips blocked ranges to the timeline', () {
+    const edit = TimelineRangeEdit(
+      original: (start: 1000, end: 2000), duration: 5000,
+      blocked: [(start: -500, end: 400), (start: 7000, end: 8000),
+        (start: 3800, end: 3000)],
+    );
+    expect(edit.resolve(TimelineRangeHandle.body, 10000), (start: 4000, end: 5000));
+    expect(edit.resolve(TimelineRangeHandle.body, -10000), (start: 400, end: 1400));
+    expect(edit.resolve(TimelineRangeHandle.end, 10000), (start: 1000, end: 5000));
+  });
+
+  test('trimming preserves positive length and rejects contradictory bounds', () {
+    const edit = TimelineRangeEdit(
+      original: (start: 1000, end: 2000), duration: 5000, minimumLength: 0,
+    );
+    expect(edit.resolve(TimelineRangeHandle.start, 5000), (start: 1999, end: 2000));
+    expect(edit.resolve(TimelineRangeHandle.end, -5000), (start: 1000, end: 1001));
+    const impossible = TimelineRangeEdit(
+      original: (start: 1000, end: 2000), duration: 5000,
+      minimumStart: 2500, maximumEnd: 500,
+    );
+    expect(impossible.resolve(TimelineRangeHandle.start, 10000), impossible.original);
+    expect(impossible.resolve(TimelineRangeHandle.end, 10000), impossible.original);
+  });
 }

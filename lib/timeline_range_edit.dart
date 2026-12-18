@@ -28,13 +28,23 @@ class TimelineRangeEdit {
   TimelineRange resolve(TimelineRangeHandle handle, int shift) {
     if (shift == 0) return original;
     final length = original.end - original.start;
-    final minLength = math.min(minimumLength, length);
-    var left = minimumStart;
-    var right = maximumEnd ?? duration;
+    if (duration <= 0 || length <= 0) return original;
+    final minLength = math.min(math.max(1, minimumLength), length);
+    final obstacles = <TimelineRange>[
+      for (final range in blocked)
+        if (range.start < range.end && range.end > 0 && range.start < duration)
+          (start: range.start.clamp(0, duration), end: range.end.clamp(0, duration)),
+    ]..sort((a, b) => a.start.compareTo(b.start));
+    var left = math.max(0, minimumStart);
+    var right = math.min(duration, maximumEnd ?? duration);
     if (handle != TimelineRangeHandle.body) {
-      for (final range in blocked) {
+      for (final range in obstacles) {
         if (range.end <= original.start) left = math.max(left, range.end);
         if (range.start >= original.end) right = math.min(right, range.start);
+      }
+      if (handle == TimelineRangeHandle.start && left > original.end - minLength ||
+          handle == TimelineRangeHandle.end && original.start + minLength > right) {
+        return original;
       }
       return switch (handle) {
         TimelineRangeHandle.start => (
@@ -49,7 +59,6 @@ class TimelineRangeEdit {
       };
     }
 
-    final obstacles = [...blocked]..sort((a, b) => a.start.compareTo(b.start));
     final target = original.start + shift;
     int? best;
     var gapStart = 0;
@@ -75,7 +84,6 @@ class TimelineRangeEdit {
   }
 
   int _snap(int value, int min, int max) {
-    if (min > max) return value;
     final bounded = value.clamp(min, max);
     var best = bounded;
     var distance = snapDistance + 1;

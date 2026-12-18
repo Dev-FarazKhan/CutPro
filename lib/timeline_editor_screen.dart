@@ -203,7 +203,7 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
   void _onVideoTick() {
     final player = _videoController;
     if (!mounted || player == null || !_isPlaying || _previewBusy ||
-        _previewIndex < 0) {
+        _previewIndex < 0 || _previewIndex >= _videoTimeline.spans.length) {
       return;
     }
     final span = _videoTimeline.spans[_previewIndex];
@@ -231,7 +231,8 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
 
   void _refreshTimeline() {
     final previous = _videoTimeline;
-    _videoTimeline = VideoTimeline(_state);
+    _videoTimeline = previous.forProject(_state);
+    if (identical(previous, _videoTimeline)) return;
     final index = _videoTimeline.indexAt(_playheadMs);
     final oldIndex = previous.indexAt(_playheadMs);
     if (index < 0 || oldIndex < 0 || index != oldIndex || _previewBusy ||
@@ -345,12 +346,9 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
       return;
     }
     if (recordUndo) {
-      // Use the state from before a running gesture, if there is one.
-      final base = _gestureBase ?? _state;
-      _gestureTimer?.cancel();
-      _gestureTimer = null;
-      _gestureBase = null;
-      if (!identical(base, nextState)) _pushUndo(base);
+      // A discrete command must not absorb a preceding slider gesture.
+      _flushGesture(notify: false);
+      if (!identical(_state, nextState)) _pushUndo(_state);
     } else {
       _gestureBase ??= _state;
       _gestureTimer?.cancel();
@@ -430,6 +428,7 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
   }
 
   Future<void> _seekToMs(int ms) {
+    if (!mounted) return Future<void>.value();
     final time = ms.clamp(0, _videoTimeline.durationMs);
     final index = _videoTimeline.indexAt(time);
     final revision = ++_previewRevision;
@@ -440,12 +439,14 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
     _previewQueue = _previewQueue.then((_) async {
       if (!mounted || revision != _previewRevision) return;
       VideoPlayerController? opening;
+      var ready = false;
       try {
         await _videoController?.pause();
         if (index < 0 || !mounted || revision != _previewRevision) return;
         final span = _videoTimeline.spans[index];
         final clip = span.clip;
-        if (_previewPath != span.path || _videoController == null) {
+        if (_previewPath != span.path || _videoController == null ||
+            _videoController!.value.hasError) {
           final next = VideoPlayerController.file(
             File(span.path), videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
           );
@@ -457,11 +458,15 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
           setState(() {
             _videoController = next;
             _previewPath = span.path;
-            _isVideoReady = true;
+            _isVideoReady = false;
           });
           opening = null;
           next.addListener(_onVideoTick);
-          await old?.dispose();
+          try {
+            await old?.dispose();
+          } catch (_) {
+            // A retired player must not invalidate the replacement.
+          }
         }
         if (!mounted || revision != _previewRevision) return;
         final player = _videoController!;
@@ -469,11 +474,12 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
         await player.seekTo(Duration(milliseconds: span.sourceAt(time)));
         if (!mounted || revision != _previewRevision) return;
         await player.setVolume(clip.isMuted ? 0.0 : clip.volume.clamp(0.0, 1.0));
-        await player.setPlaybackSpeed(clip.speed);
+        await player.setPlaybackSpeed(clip.speed.clamp(.25, 4.0));
         if (mounted && revision == _previewRevision && _isPlaying &&
             time < _videoTimeline.durationMs) {
           await player.play();
         }
+        ready = !player.value.hasError;
       } catch (_) {
         if (mounted && revision == _previewRevision) {
           setState(() {
@@ -483,11 +489,15 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
           _showToast('Could not open or play this clip.');
         }
       } finally {
-        await opening?.dispose();
+        try {
+          await opening?.dispose();
+        } catch (_) {
+          // Cleanup failures cannot poison the serial seek queue.
+        }
         if (mounted && revision == _previewRevision) {
           setState(() {
             _previewBusy = false;
-            _isVideoReady = _videoController?.value.isInitialized == true &&
+            _isVideoReady = ready && _videoController?.value.isInitialized == true &&
                 _previewPath == (_videoTimeline.indexAt(_playheadMs) < 0
                     ? null
                     : _videoTimeline.spans[_videoTimeline.indexAt(_playheadMs)].path);
@@ -3347,9 +3357,9 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
                     onPressed: _renderingPreview ? null : _togglePlay,
                   ),
                   IconButton(tooltip: 'Undo', icon: const Icon(Icons.undo, size: 19),
-                    onPressed: _undoStack.isNotEmpty ? _undo : null),
+                    onPressed: _undoStack.isNotEmpty || _gestureBase != null ? _undo : null),
                   IconButton(tooltip: 'Redo', icon: const Icon(Icons.redo, size: 19),
-                    onPressed: _redoStack.isNotEmpty ? _redo : null),
+                    onPressed: _redoStack.isNotEmpty && _gestureBase == null ? _redo : null),
                   IconButton(
                     tooltip: 'Fullscreen edited preview',
                     icon: const Icon(Icons.fullscreen),
