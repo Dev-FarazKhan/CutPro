@@ -102,4 +102,15 @@ void main() {
     },
     skip: ffmpeg == null ? 'Enable the desktop FFmpeg fixtures' : false,
   );
+
+  test('caption windows reject invalid sizes and support empty timelines', () {
+    expect(captionAudioWindows(0), isEmpty);
+    expect(() => captionAudioWindows(-1).toList(), throwsArgumentError);
+    expect(() => captionAudioWindows(1000, targetMs: 0).toList(), throwsArgumentError);
+    expect(() => captionAudioWindows(1000, contextMs: -1).toList(), throwsArgumentError);
+    expect(captionAudioWindows(100, targetMs: 70, contextMs: 1000), [
+      (from: 0, to: 100, ownsFrom: 0, ownsTo: 70),
+      (from: 0, to: 100, ownsFrom: 70, ownsTo: 100),
+    ]);
+  });
 }

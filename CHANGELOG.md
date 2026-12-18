@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Protect overlapping audio tracks from clipping using a delay-compensated mix limiter without automatic amplification.
+- Preserve complete phrases when native word timings overlap or exceed their phrase; order recognized cues before timeline assembly.
+- Validate caption window parameters and keep seam context bounded to the timeline.
+- Verify the final AAC soundtrack count, duration, channel count and sample rate when reported by the media probe.
+
 - Keep trim and move operations within valid timeline boundaries, even with malformed blocked ranges.
 - Step to the next or previous frame from off-grid playhead positions, and cache cut boundaries and unchanged video timelines.
 - Keep discrete edits separate from pending slider gestures in undo history; verify range drag undo and redo.

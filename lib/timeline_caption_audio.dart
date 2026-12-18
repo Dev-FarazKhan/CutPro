@@ -289,13 +289,17 @@ Iterable<CaptionAudioWindow> captionAudioWindows(
   int targetMs = 120000,
   int contextMs = 1500,
 }) sync* {
-  for (var start = 0; start < durationMs; start += targetMs) {
-    final end = math.min(durationMs, start + targetMs);
+  if (durationMs < 0 || targetMs <= 0 || contextMs < 0) {
+    throw ArgumentError('Caption duration and context must be nonnegative, and the window must be positive.');
+  }
+  for (var start = 0; start < durationMs;) {
+    final end = targetMs < durationMs - start ? start + targetMs : durationMs;
     yield (
       from: math.max(0, start - contextMs),
-      to: math.min(durationMs, end + contextMs),
+      to: contextMs < durationMs - end ? end + contextMs : durationMs,
       ownsFrom: start,
       ownsTo: end,
     );
+    start = end;
   }
 }
