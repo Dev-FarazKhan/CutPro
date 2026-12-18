@@ -9,10 +9,12 @@ import 'editor_models.dart';
 ///
 /// Safety features:
 ///  - Atomic write: data goes to a .tmp file first, then replaces the real
-///    file, so a crash mid-save can never leave a half-written project file.
+///    file, so a crash mid-save cannot leave a half-written project file.
 ///  - Backup: the previous good file is kept as .bak and used automatically
 ///    if the main file is ever corrupted.
 ///  - Serialized writes: overlapping save calls run one after another.
+///  - Recovery promotion: a valid interrupted .tmp save is promoted to the
+///    primary file so the next save can preserve it as the backup.
 ///  - Reads both the new format (schema 2) and the old plain-list format.
 class ProjectStore {
   ProjectStore(String userId, {Future<Directory> Function()? documents})
@@ -36,11 +38,43 @@ class ProjectStore {
     final fromMain = await _tryRead(main);
     if (fromMain != null) return fromMain;
 
-    final pending = await _tryRead(File('${main.path}.tmp'));
-    if (pending != null) return pending;
+    final pendingFile = File('${main.path}.tmp');
+    final fromPending = await _tryRead(pendingFile);
+    if (fromPending != null) {
+      await _promoteRecoveredFile(main, pendingFile);
+      return fromPending;
+    }
+
     final backup = File('${main.path}.bak');
     final fromBackup = await _tryRead(backup);
     return fromBackup ?? <EditorProjectState>[];
+  }
+
+  /// Moves a validated interrupted save into the primary slot.
+  ///
+  /// Keep the damaged primary aside until the pending file has been moved.
+  /// If promotion fails, restore the damaged file when possible; the caller
+  /// can still use the already-decoded pending snapshot in memory.
+  Future<void> _promoteRecoveredFile(File main, File pending) async {
+    final displaced = File('${main.path}.corrupt');
+    var movedPrimary = false;
+    try {
+      if (await displaced.exists()) await displaced.delete();
+      if (await main.exists()) {
+        await main.rename(displaced.path);
+        movedPrimary = true;
+      }
+      await pending.rename(main.path);
+      if (await displaced.exists()) await displaced.delete();
+    } on FileSystemException {
+      if (movedPrimary && !await main.exists() && await displaced.exists()) {
+        try {
+          await displaced.rename(main.path);
+        } on FileSystemException {
+          // The validated pending file remains available for this session.
+        }
+      }
+    }
   }
 
   Future<List<EditorProjectState>?> _tryRead(File file) async {
