@@ -127,6 +127,10 @@ class SpeedCurve {
 
   /// setpts evaluates the same analytic integral as the editor clock.
   String videoFilter(int rawMs) {
+    if (rawMs <= 0 || !valid) {
+      throw const FormatException('Invalid speed curve or duration.');
+    }
+    if (points.isEmpty) return 'settb=AVTB,setpts=PTS-STARTPTS';
     final seconds = rawMs / 1000;
     final progress = 'clip((PTS-STARTPTS)*TB/$seconds,0,1)';
     var expression = mappedFraction(1).toString();
@@ -147,6 +151,10 @@ class SpeedCurve {
   /// Rubber Band keeps a single pitch-preserving state for the clip. Fixed
   /// input blocks bound tempo-command latency without restarting the filter.
   String audioFilter(int rawMs) {
+    if (rawMs <= 0 || !valid) {
+      throw const FormatException('Invalid speed curve or duration.');
+    }
+    if (points.isEmpty) return 'aresample=48000,asetpts=PTS-STARTPTS';
     const sampleRate = 48000;
     const blockSamples = 512;
     final blockMs = blockSamples * 1000 / sampleRate;

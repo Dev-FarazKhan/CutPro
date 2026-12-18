@@ -2,7 +2,7 @@ typedef ClipRange = ({int start, int end});
 
 class SilenceRanges {
   static final _event = RegExp(
-    r'\bsilence_(start|end):\s*([+-]?\d+(?:\.\d+)?(?:e[+-]?\d+)?)',
+    r'\bsilence_(start|end):\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)(?=\s|$)',
   );
 
   static List<ClipRange> parse(String logs, int sourceStart, int sourceEnd) {
@@ -21,7 +21,12 @@ class SilenceRanges {
     for (final match in _event.allMatches(logs)) {
       final seconds = double.tryParse(match[2]!);
       if (seconds == null || !seconds.isFinite) continue;
-      final time = (seconds * 1000).round().clamp(0, length);
+      // Clamp in seconds before conversion to avoid overflow in round().
+      final time = seconds <= 0
+          ? 0
+          : seconds >= length / 1000
+          ? length
+          : (seconds * 1000).round().clamp(0, length);
       if (match[1] == 'start') {
         start ??= time;
       } else {
@@ -33,6 +38,7 @@ class SilenceRanges {
   }
 
   static List<ClipRange> retain(ClipRange source, Iterable<ClipRange> remove) {
+    if (source.end <= source.start) return [];
     final cuts = remove.toList()..sort((a, b) => a.start.compareTo(b.start));
     final output = <ClipRange>[];
     var cursor = source.start;

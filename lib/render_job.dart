@@ -22,8 +22,15 @@ class RenderJob extends ValueNotifier<RenderProgress> {
   static const minimumBytes = 32 * 1024 * 1024;
 
   static int reservation(int durationMs, int bitrateKbps) {
-    final estimated = (math.max(0, durationMs) * math.max(0, bitrateKbps) / 8).ceil();
-    return minimumBytes + math.min(estimated * 2, 1024 * 1024 * 1024);
+    final duration = math.max(0, durationMs);
+    final bitrate = math.max(0, bitrateKbps);
+    const cap = 1024 * 1024 * 1024;
+    if (duration == 0 || bitrate == 0) return minimumBytes;
+    // Compare before multiplying: an untrusted duration must not overflow
+    // the integer product and turn a large estimate into a small reservation.
+    if (duration > (cap * 4) ~/ bitrate) return minimumBytes + cap;
+    final estimate = (duration * bitrate + 7) ~/ 8;
+    return minimumBytes + math.min(estimate * 2, cap);
   }
 
   Future<void> requireStorage([int bytes = minimumBytes]) async {
@@ -43,7 +50,10 @@ class RenderJob extends ValueNotifier<RenderProgress> {
   void report(String label, double fraction, {bool cancellable = true}) {
     if (_cancelled || !fraction.isFinite) return;
     final next = fraction.clamp(value.fraction, 1.0);
-    if (label != value.stage || next - value.fraction >= .004 || !cancellable) {
+    if (label != value.stage ||
+        next - value.fraction >= .004 ||
+        (next == 1 && value.fraction != 1) ||
+        cancellable != value.cancellable) {
       value = (stage: label, fraction: next, cancellable: cancellable);
     }
   }
@@ -52,7 +62,7 @@ class RenderJob extends ValueNotifier<RenderProgress> {
     if (_cancelled || !value.cancellable) return;
     _cancelled = true;
     value = (
-      stage: 'Stopping renderâ€¦',
+      stage: 'Stopping render...',
       fraction: value.fraction,
       cancellable: false,
     );
