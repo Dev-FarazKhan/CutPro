@@ -91,3 +91,53 @@ jobs:
         run: flutter analyze --no-pub
       - name: Run regression tests
         run: flutter test --no-pub --reporter expanded
+      - name: Build Android debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          config="android/app/google-services.json"
+          generated_config=false
+          if [[ ! -f "$config" ]]; then
+            generated_config=true
+            cat > "$config" <<'JSON'
+          {
+            "project_info": {
+              "project_number": "123456789012",
+              "project_id": "cutpro-ci-build-only",
+              "storage_bucket": "cutpro-ci-build-only.appspot.com"
+            },
+            "client": [
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:123456789012:android:abcdef1234567890",
+                  "android_client_info": {
+                    "package_name": "com.example.cutpro"
+                  }
+                },
+                "oauth_client": [],
+                "api_key": [
+                  {
+                    "current_key": "CI_ONLY_NOT_A_REAL_API_KEY"
+                  }
+                ],
+                "services": {
+                  "appinvite_service": {
+                    "other_platform_oauth_client": []
+                  }
+                }
+              }
+            ],
+            "configuration_version": "1"
+          }
+          JSON
+          fi
+          cleanup() {
+            if [[ "$generated_config" == true ]]; then
+              rm -f "$config"
+            fi
+          }
+          trap cleanup EXIT
+          # Build only the production phone ABI. This is a compile check; the
+          # temporary Firebase values are not real credentials and are not
+          # packaged into a published artifact.
+          flutter build apk --debug --no-pub --target-platform android-arm64
