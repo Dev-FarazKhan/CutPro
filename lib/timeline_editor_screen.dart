@@ -3904,6 +3904,19 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
     });
   }
 
+  // Restore the ZIP's text stacking controls without dropping later timeline fixes.
+  void _orderText(TextLayerItem item, int destination) {
+    final layers = [..._state.textLayers];
+    final previous = layers.indexWhere((layer) => layer.id == item.id);
+    if (previous < 0 || destination < 0 ||
+        destination >= layers.length || previous == destination) {
+      return;
+    }
+    layers.removeAt(previous);
+    layers.insert(destination, item);
+    _commitState(_state.copyWith(textLayers: layers));
+  }
+
   Widget _buildTimelineTracks() {
     return LayoutBuilder(builder: (context, box) {
       final duration = math.max(1, _videoTimeline.durationMs);
@@ -4529,6 +4542,25 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
                 ),
                 const SizedBox(width: 8),
                 if (selectedText != null) ...[
+                  if (_state.textLayers.length > 1)
+                    PopupMenuButton<int>(
+                      tooltip: 'Text layer order',
+                      onSelected: (destination) => _orderText(selectedText, destination),
+                      itemBuilder: (_) {
+                        final index = _state.textLayers.indexWhere((item) => item.id == selectedText.id);
+                        final last = _state.textLayers.length - 1;
+                        return [
+                          if (index > 0) ...[
+                            PopupMenuItem(value: index - 1, child: const Text('Send backward')),
+                            const PopupMenuItem(value: 0, child: Text('Send to back')),
+                          ],
+                          if (index >= 0 && index < last) ...[
+                            PopupMenuItem(value: index + 1, child: const Text('Bring forward')),
+                            PopupMenuItem(value: last, child: Text('Bring to front')),
+                          ],
+                        ];
+                      },
+                    ),
                   IconButton(tooltip: 'Text keyframes', icon: const Icon(Icons.animation),
                     onPressed: () => _editLayerKeyframes(text: selectedText)),
                   IconButton(tooltip: selectedText.objectMotion.isEmpty ? 'Follow object' : 'Clear motion',
