@@ -48,3 +48,9 @@ Root README and .gitignore are managed in the destination repository. Installer 
 - `ios/Flutter/Generated.xcconfig`
 - `ios/Runner/GeneratedPluginRegistrant.h`
 - `ios/Runner/GeneratedPluginRegistrant.m`
+
+## Subsequent archive comparison (20 December 2026)
+
+The later file `CutPro_Latest_20261220_111438.zip` (SHA-256 `2a928b84e4ad2afa33583a00b9905078907398f295ba3963d85444546a2ee325`) is a **post-import comparison source**, not a second baseline import. The inspected 28 template/media/AI assets and 32 first-party Android app source/resource/notice files already match `main` byte-for-byte; 17 project documentation files match after normalizing Windows line endings. Reviewed feature ports #20–#22 are preserved instead of overwriting them with older ZIP code.
+
+See [latest ZIP synchronization evidence](ZIP_SYNC_VERIFICATION_2026-12-20.md) and the read-only `tool/audit_source_archive.py` utility. This does not certify the full native/platform snapshot, release licenses or physical-device behavior.
