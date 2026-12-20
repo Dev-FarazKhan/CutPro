@@ -4300,6 +4300,7 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
                     });
                     unawaited(_seekToMs(item.startMs));
                   }),
+              ]),
               ],
             for (final item in _state.timedLooks)
               lane(item.kind.name, Icons.auto_awesome_outlined, 36, CP.primary, [
