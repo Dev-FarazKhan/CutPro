@@ -969,6 +969,64 @@ class ColorAdjustments {
 
 enum EditorTrack { video, layers, text, audio }
 
+enum TimedLookKind { effect, filter, adjustment }
+
+class TimedLookItem {
+  const TimedLookItem({
+    required this.id,
+    required this.kind,
+    required this.preset,
+    required this.startMs,
+    required this.endMs,
+    this.intensity = 1,
+    this.hidden = false,
+    this.locked = false,
+    this.solo = false,
+  });
+
+  final String id, preset;
+  final TimedLookKind kind;
+  final int startMs, endMs;
+  final double intensity;
+  final bool hidden, locked, solo;
+
+  TimedLookItem copyWith({
+    String? id, String? preset, int? startMs, int? endMs,
+    double? intensity, bool? hidden, bool? locked, bool? solo,
+  }) => TimedLookItem(
+    id: id ?? this.id,
+    kind: kind,
+    preset: preset ?? this.preset,
+    startMs: startMs ?? this.startMs,
+    endMs: endMs ?? this.endMs,
+    intensity: intensity ?? this.intensity,
+    hidden: hidden ?? this.hidden,
+    locked: locked ?? this.locked,
+    solo: solo ?? this.solo,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id, 'kind': kind.name, 'preset': preset,
+    'startMs': startMs, 'endMs': endMs, 'intensity': intensity,
+    'hidden': hidden, 'locked': locked, 'solo': solo,
+  };
+
+  factory TimedLookItem.fromJson(Map<String, dynamic> data) => TimedLookItem(
+    id: _s(data['id'], ''),
+    kind: TimedLookKind.values.firstWhere(
+      (kind) => kind.name == data['kind'],
+      orElse: () => TimedLookKind.effect,
+    ),
+    preset: _s(data['preset'], ''),
+    startMs: _i(data['startMs'], 0),
+    endMs: _i(data['endMs'], 0),
+    intensity: _d(data['intensity'], 1),
+    hidden: _b(data['hidden'], false),
+    locked: _b(data['locked'], false),
+    solo: _b(data['solo'], false),
+  );
+}
+
 class EditorProjectState {
   const EditorProjectState({
     required this.id,
@@ -994,6 +1052,7 @@ class EditorProjectState {
     this.textLayers = const <TextLayerItem>[],
     this.overlays = const <OverlayLayerItem>[],
     this.audioTracks = const <AudioTrackItem>[],
+    this.timedLooks = const <TimedLookItem>[],
     this.adjustments = const ColorAdjustments(),
     this.lastModified,
     this.createdAt,
@@ -1025,6 +1084,17 @@ class EditorProjectState {
   final List<TextLayerItem> textLayers;
   final List<OverlayLayerItem> overlays;
   final List<AudioTrackItem> audioTracks;
+  final List<TimedLookItem> timedLooks;
+
+  List<TimedLookItem> get activeTimedLooks {
+    final visible = timedLooks.where((item) => !item.hidden);
+    final soloKinds =
+        visible.where((item) => item.solo).map((item) => item.kind).toSet();
+    return visible
+        .where((item) => item.solo || !soloKinds.contains(item.kind))
+        .toList();
+  }
+
   final ColorAdjustments adjustments;
   final DateTime? lastModified;
   final DateTime? createdAt;
@@ -1088,6 +1158,7 @@ class EditorProjectState {
     List<TextLayerItem>? textLayers,
     List<OverlayLayerItem>? overlays,
     List<AudioTrackItem>? audioTracks,
+    List<TimedLookItem>? timedLooks,
     ColorAdjustments? adjustments,
     DateTime? lastModified,
     DateTime? createdAt,
@@ -1118,6 +1189,7 @@ class EditorProjectState {
       textLayers: textLayers ?? this.textLayers,
       overlays: overlays ?? this.overlays,
       audioTracks: audioTracks ?? this.audioTracks,
+      timedLooks: timedLooks ?? this.timedLooks,
       adjustments: adjustments ?? this.adjustments,
       lastModified: lastModified ?? this.lastModified,
       createdAt: createdAt ?? this.createdAt,
@@ -1150,6 +1222,7 @@ class EditorProjectState {
     'textLayers': textLayers.map((t) => t.toJson()).toList(),
     'overlays': overlays.map((o) => o.toJson()).toList(),
     'audioTracks': audioTracks.map((a) => a.toJson()).toList(),
+    'timedLooks': timedLooks.map((item) => item.toJson()).toList(),
     'adjustments': adjustments.toJson(),
     'lastModified': lastModified?.toIso8601String(),
     'createdAt': createdAt?.toIso8601String(),
@@ -1190,6 +1263,7 @@ class EditorProjectState {
       _mapList(m['overlays']).map(OverlayLayerItem.fromJson).toList(),
       audioTracks:
       _mapList(m['audioTracks']).map(AudioTrackItem.fromJson).toList(),
+      timedLooks: _mapList(m['timedLooks']).map(TimedLookItem.fromJson).toList(),
       adjustments: ColorAdjustments.fromJson(_map(m['adjustments'])),
       lastModified: DateTime.tryParse(_s(m['lastModified'], '')),
       createdAt: DateTime.tryParse(_s(m['createdAt'], '')),
