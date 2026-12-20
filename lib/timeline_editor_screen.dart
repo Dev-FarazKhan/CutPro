@@ -3191,7 +3191,10 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
                 key: const ValueKey('editor-video-canvas'),
                 color: Colors.black,
                 padding: const EdgeInsets.symmetric(horizontal: 2),
-                child: Center(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _clearCanvasSelection,
+                  child: Center(
                   child: AspectRatio(
                     aspectRatio:
                     _state.aspectRatioValue,
@@ -3200,12 +3203,8 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
                         final w = box.maxWidth;
                         final h = box.maxHeight;
                         return GestureDetector(
-                          onTap: () {
-                            setState(() {
-                              _selectedTextId = null;
-                              _selectedOverlayId = null;
-                            });
-                          },
+                          behavior: HitTestBehavior.opaque,
+                          onTap: _clearCanvasSelection,
                           onPanUpdate: (details) {
                             if (clip == null || clip.id != previewClip?.id) return;
                             final nx = (clip.posX +
@@ -3311,6 +3310,7 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
                         );
                       },
                     ),
+                  ),
                   ),
                 ),
               ),
@@ -3445,7 +3445,7 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
                     ),
                   ),
                   Expanded(child: SingleChildScrollView(
-                    child: SizedBox(height: 210, child: _buildTimelineTracks()),
+                    child: SizedBox(height: _timelineTracksHeight, child: _buildTimelineTracks()),
                   )),
                 ],
               ),
@@ -3887,6 +3887,23 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
     );
   }
 
+  List<TextLayerItem> get _timelineTitles =>
+      _state.textLayers.where((item) => !item.isCaption).toList();
+
+  double get _timelineTracksHeight => 62.0 + 36.0 * _state.timedLooks.length +
+      (_state.trackHidden(EditorTrack.layers) ? 0.0 : 36.0 * math.max(1, _state.overlays.length)) +
+      (_state.trackHidden(EditorTrack.text) ? 0.0 : 36.0 * (1 + math.max(1, _timelineTitles.length))) +
+      (_state.trackHidden(EditorTrack.audio) ? 0.0 : 40.0 * math.max(1, _state.audioTracks.length));
+
+  void _clearCanvasSelection() {
+    if (_selectedTextId == null && _selectedOverlayId == null) return;
+    setState(() {
+      _selectedTextId = null;
+      _selectedOverlayId = null;
+      _activeTool = TimelineTool.edit;
+    });
+  }
+
   Widget _buildTimelineTracks() {
     return LayoutBuilder(builder: (context, box) {
       final duration = math.max(1, _videoTimeline.durationMs);
@@ -4194,8 +4211,10 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
                   }),
             ]),
             if (!_state.trackHidden(EditorTrack.layers))
-            lane('Visual layers', Icons.layers_outlined, 36, CP.clipOverlay, [
-              for (final item in _state.overlays)
+              ...[
+              if (_state.overlays.isEmpty) lane('Overlay', Icons.layers_outlined, 36, CP.clipOverlay, []),
+              for (final (index, item) in _state.overlays.indexed)
+              lane('Overlay ${index + 1}', Icons.layers_outlined, 36, CP.clipOverlay, [
                 (start: item.startMs, end: item.endMs, label: item.label,
                   selected: _selectedOverlayId == item.id, art: null, film: null,
                   edit: _state.trackLocked(EditorTrack.layers) ? null : () => _makeTimelineRangeEdit(
@@ -4206,15 +4225,19 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
                   apply: (range, _) => _updateOverlay(item.copyWith(startMs: range.start, endMs: range.end)),
                   select: () {
                     setState(() {
+                      _selectedTextId = null;
                       _selectedOverlayId = item.id;
                       _activeTool = TimelineTool.stickers;
                     });
                     unawaited(_seekToMs(item.startMs));
                   }),
             ]),
+              ],
             if (!_state.trackHidden(EditorTrack.text))
-            lane('Text', Icons.title, 36, CP.clipText, [
-              for (final item in _state.textLayers.where((item) => !item.isCaption))
+              ...[
+              if (_timelineTitles.isEmpty) lane('Text', Icons.title, 36, CP.clipText, []),
+              for (final (index, item) in _timelineTitles.indexed)
+              lane('Text ${index + 1}', Icons.title, 36, CP.clipText, [
                 (start: item.startMs, end: item.endMs, label: item.text,
                   selected: _selectedTextId == item.id, art: null, film: null,
                   edit: _state.trackLocked(EditorTrack.text) ? null :
@@ -4222,12 +4245,14 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
                   apply: (range, _) => _updateTextItem(item.copyWith(startMs: range.start, endMs: range.end)),
                   select: () {
                     setState(() {
+                      _selectedOverlayId = null;
                       _selectedTextId = item.id;
                       _activeTool = item.isCaption ? TimelineTool.captions : TimelineTool.text;
                     });
                     unawaited(_seekToMs(item.startMs));
                   }),
             ]),
+              ],
             if (!_state.trackHidden(EditorTrack.text))
             lane('Captions', Icons.closed_caption_outlined, 36, CP.clipCaption, [
               for (final item in _state.textLayers.where((item) => item.isCaption))
@@ -4239,14 +4264,17 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
                   select: () {
                     setState(() {
                       _selectedTextId = item.id;
+                      _selectedOverlayId = null;
                       _activeTool = item.isCaption ? TimelineTool.captions : TimelineTool.text;
                     });
                     unawaited(_seekToMs(item.startMs));
                   }),
             ]),
             if (!_state.trackHidden(EditorTrack.audio))
-            lane('Audio', Icons.audiotrack, 40, CP.clipAudio, [
-              for (final item in _state.audioTracks)
+              ...[
+              if (_state.audioTracks.isEmpty) lane('Audio', Icons.audiotrack, 40, CP.clipAudio, []),
+              for (final (index, item) in _state.audioTracks.indexed)
+              lane('Audio ${index + 1}', Icons.audiotrack, 40, CP.clipAudio, [
                 (start: item.startMs, end: item.startMs + item.durationMs, label: item.title,
                   selected: _selectedAudioId == item.id, art: () => _timelineMedia.waveform(item, duration), film: null,
                   edit: _state.trackLocked(EditorTrack.audio) ? null : () => _makeTimelineRangeEdit(
@@ -4266,11 +4294,34 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
                   select: () {
                     setState(() {
                       _activeTool = TimelineTool.audio;
+                      _selectedTextId = null;
+                      _selectedOverlayId = null;
                       _selectedAudioId = item.id;
                     });
                     unawaited(_seekToMs(item.startMs));
                   }),
-            ]),
+              ]),
+              ],
+            for (final item in _state.timedLooks)
+              lane(item.kind.name, Icons.auto_awesome_outlined, 36, CP.primary, [
+                (start: item.startMs, end: item.endMs, label: item.preset,
+                  selected: _selectedLookId == item.id, art: null, film: null,
+                  edit: item.locked ? null : () => _makeTimelineRangeEdit(item.startMs, item.endMs),
+                  apply: (range, _) => _storeTimedLook(item.copyWith(startMs: range.start, endMs: range.end)),
+                  select: () {
+                    setState(() {
+                      _selectedLookId = item.id;
+                      _activeTool = switch (item.kind) {
+                        TimedLookKind.effect => TimelineTool.effects,
+                        TimedLookKind.filter => TimelineTool.filters,
+                        TimedLookKind.adjustment => TimelineTool.adjust,
+                      };
+                      _selectedTextId = null;
+                      _selectedOverlayId = null;
+                    });
+                    unawaited(_seekToMs(item.startMs));
+                  }),
+              ]),
             ])),
           ),
         )),
@@ -4279,13 +4330,22 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
           child: Column(children: [
             laneHeader('Video', Icons.movie_outlined, 46, TimelineTool.edit),
             if (!_state.trackHidden(EditorTrack.layers))
-              laneHeader('Overlay', Icons.layers_outlined, 36, TimelineTool.stickers),
+              for (var i = 0; i < math.max(1, _state.overlays.length); i++)
+                laneHeader('Overlay', Icons.layers_outlined, 36, TimelineTool.stickers),
             if (!_state.trackHidden(EditorTrack.text)) ...[
-              laneHeader('Text', Icons.title, 36, TimelineTool.text),
+              for (var i = 0; i < math.max(1, _timelineTitles.length); i++)
+                laneHeader('Text', Icons.title, 36, TimelineTool.text),
               laneHeader('Captions', Icons.closed_caption_outlined, 36, TimelineTool.captions),
             ],
             if (!_state.trackHidden(EditorTrack.audio))
-              laneHeader('Audio', Icons.audiotrack, 40, TimelineTool.audio),
+              for (var i = 0; i < math.max(1, _state.audioTracks.length); i++)
+                laneHeader('Audio', Icons.audiotrack, 40, TimelineTool.audio),
+            for (final item in _state.timedLooks)
+              laneHeader(item.kind.name, Icons.auto_awesome_outlined, 36, switch (item.kind) {
+                TimedLookKind.effect => TimelineTool.effects,
+                TimedLookKind.filter => TimelineTool.filters,
+                TimedLookKind.adjustment => TimelineTool.adjust,
+              }),
           ]),
         ),
         Positioned(
