@@ -31,13 +31,10 @@ void main() {
   });
 
   testWidgets('4K disables 120 fps and offers a 1080p shortcut', (tester) async {
-    await tester.pumpWidget(const MaterialApp(
-      home: ExportSettingsScreen(project: project),
-    ));
-    expect(find.text('Frame rate'), findsOneWidget);
     await tester.pumpWidget(MaterialApp(
       home: ExportSettingsScreen(project: project.copyWith(resolution: '2160p')),
     ));
+    expect(find.text('Frame rate'), findsOneWidget);
     await tester.pumpAndSettle();
     expect(find.text('120 fps requires 1080p or lower'), findsOneWidget);
     await tester.tap(find.text('Use 1080p'));
