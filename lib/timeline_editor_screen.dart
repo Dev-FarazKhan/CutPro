@@ -98,6 +98,7 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
   String? _selectedTextId;
   String? _selectedOverlayId;
   String? _selectedAudioId;
+  String? _selectedLookId;
   double _timelineZoom = 1.0;
   final _timelineTouches = <int, Offset>{};
   double? _pinchSpan;
@@ -3728,6 +3729,164 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
     _updateSelectedClip(clip.copyWith(sourceStartMs: newStart, sourceEndMs: newEnd));
   }
 
+  List<String> _lookPresets(TimedLookKind kind) => switch (kind) {
+    TimedLookKind.effect =>
+      _effects.where((preset) => preset != 'None').toList(),
+    TimedLookKind.filter =>
+      _filters.where((preset) => preset != 'None').toList(),
+    TimedLookKind.adjustment => GalleryExportService.timedAdjustments,
+  };
+
+  void _storeTimedLook(TimedLookItem edited) {
+    final index = _state.timedLooks.indexWhere((item) => item.id == edited.id);
+    final items = [..._state.timedLooks];
+    if (index < 0) {
+      items.add(edited);
+    } else {
+      items[index] = edited;
+    }
+    _selectedLookId = edited.id;
+    _commitState(_state.copyWith(timedLooks: items));
+  }
+
+  Future<void> _addTimedLook(TimedLookKind kind) async {
+    final duration = _videoTimeline.durationMs;
+    if (duration <= 0) return;
+    final preset = await openEditorLibrary(
+      context, title: 'Add timed ${kind.name}',
+      options: _lookPresets(kind), selected: '',
+      icon: Icons.auto_awesome_outlined,
+    );
+    if (!mounted || preset == null) return;
+    final start = _playheadMs.clamp(0, math.max(0, duration - 100)).toInt();
+    _storeTimedLook(TimedLookItem(
+      id: 'look_${DateTime.now().microsecondsSinceEpoch}',
+      kind: kind, preset: preset,
+      startMs: start, endMs: math.min(start + 2500, duration),
+    ));
+  }
+
+  Future<void> _editTimedLook(TimedLookItem item) async {
+    var edited = item;
+    final picked = await showModalBottomSheet<String>(
+      context: context, isScrollControlled: true,
+      useSafeArea: true, showDragHandle: true,
+      builder: (sheet) => StatefulBuilder(
+        builder: (context, update) => Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Timed ${item.kind.name}',
+                    style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: edited.preset, isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Preset'),
+                  items: [
+                    for (final preset in _lookPresets(item.kind))
+                      DropdownMenuItem(value: preset, child: Text(preset)),
+                  ],
+                  onChanged: edited.locked ? null : (value) {
+                    if (value != null) {
+                      update(() => edited = edited.copyWith(preset: value));
+                    }
+                  },
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text('Intensity ${(edited.intensity * 100).round()}%'),
+                  subtitle: Slider(
+                    value: edited.intensity,
+                    onChanged: edited.locked ? null :
+                      (value) => update(() =>
+                        edited = edited.copyWith(intensity: value)),
+                  ),
+                ),
+                SwitchListTile(
+                  title: const Text('Hide'), value: edited.hidden,
+                  onChanged: (v) => update(() =>
+                    edited = edited.copyWith(hidden: v)),
+                ),
+                SwitchListTile(
+                  title: const Text('Lock'), value: edited.locked,
+                  onChanged: (v) => update(() =>
+                    edited = edited.copyWith(locked: v)),
+                ),
+                SwitchListTile(
+                  title: const Text('Solo within category'), value: edited.solo,
+                  onChanged: (v) => update(() =>
+                    edited = edited.copyWith(solo: v)),
+                ),
+                Wrap(spacing: 8, children: [
+                  FilledButton(
+                    onPressed: () => Navigator.pop(sheet, 'apply'),
+                    child: const Text('Apply'),
+                  ),
+                  TextButton(
+                    onPressed: edited.locked ? null :
+                      () => Navigator.pop(sheet, 'duplicate'),
+                    child: const Text('Duplicate'),
+                  ),
+                  TextButton(
+                    onPressed: edited.locked ? null :
+                      () => Navigator.pop(sheet, 'delete'),
+                    child: const Text('Delete'),
+                  ),
+                ]),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (!mounted || picked == null) return;
+    if (picked == 'delete') {
+      _selectedLookId = null;
+      _commitState(_state.copyWith(timedLooks: [
+        for (final look in _state.timedLooks)
+          if (look.id != item.id) look,
+      ]));
+    } else if (picked == 'duplicate') {
+      _storeTimedLook(edited.copyWith(
+        id: 'look_${DateTime.now().microsecondsSinceEpoch}',
+      ));
+    } else {
+      _storeTimedLook(edited);
+    }
+  }
+
+  Widget _timedLookActions(TimedLookKind kind) {
+    final looks = _state.timedLooks.where((item) => item.kind == kind);
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(children: [
+        TextButton.icon(
+          onPressed: () => _addTimedLook(kind),
+          icon: const Icon(Icons.add),
+          label: Text('Add timed ${kind.name}'),
+        ),
+        for (final look in looks)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 3),
+            child: InputChip(
+              label: Text(look.preset),
+              selected: look.id == _selectedLookId,
+              onPressed: () {
+                setState(() => _selectedLookId = look.id);
+                _editTimedLook(look);
+              },
+            ),
+          ),
+      ]),
+    );
+  }
+
   Widget _buildTimelineTracks() {
     return LayoutBuilder(builder: (context, box) {
       final duration = math.max(1, _videoTimeline.durationMs);
@@ -4422,7 +4581,8 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
         );
 
       case TimelineTool.effects:
-        return Column(children: [
+        return ListView(children: [
+          _timedLookActions(TimedLookKind.effect),
           Row(children: [
             Expanded(child: OutlinedButton.icon(icon: const Icon(Icons.search),
               label: Text(_state.effectPreset == 'None' ? 'Browse effects' : _state.effectPreset),
@@ -4448,7 +4608,9 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
         ]);
 
       case TimelineTool.filters:
-        return Center(child: OutlinedButton.icon(icon: const Icon(Icons.search),
+        return ListView(children: [
+          _timedLookActions(TimedLookKind.filter),
+          OutlinedButton.icon(icon: const Icon(Icons.search),
           label: Text(_state.filterPreset == 'None' ? 'Browse filters' : _state.filterPreset),
           onPressed: () async {
             final index = _videoTimeline.indexAt(_playheadMs);
@@ -4467,7 +4629,7 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
             );
             if (mounted && value != null) _commitState(_state.copyWith(filterPreset: value));
           },
-        ));
+        )]);
 
       case TimelineTool.adjust:
         Widget adjustment(String title, double value, double min, double max,
@@ -4488,6 +4650,7 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
           ]);
         }
         return ListView(children: [
+          _timedLookActions(TimedLookKind.adjustment),
           adjustment('Brightness', _state.adjustments.brightness, -.5, .5,
               (v) => _state.adjustments.copyWith(brightness: v)),
           adjustment('Contrast', _state.adjustments.contrast, .5, 1.8,
