@@ -9,14 +9,21 @@
 
 The archive contains **1,993 file entries** (excluding ZIP directory entries). File paths inside the Windows-built archive use backslashes. We normalized path separators before comparing **Git blob SHA-1** hashes (including Git's `blob <size>\\0` prefix) against a complete GitHub recursive tree.
 
-| Scope | Check | Result |
-|---|---|---|
-| `assets/` | 28 PNG/JPEG/MP4/model/license files | **28/28 exact, byte-for-byte** |
-| `android/app/src/main/` (excluding vendored third-party files) | 32 app-owned source, resources, AI notices and asset files | **32/32 exact, byte-for-byte** |
-| `docs/` | 17 Markdown/screenshots/SVG files | **17/17 match after CRLF-to-LF normalization**; binary screenshots also match exactly |
-| `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` | Three templates | **3/3 match after CRLF-to-LF normalization** |
-| `lib/` | 54 archive source paths | All paths present; the GitHub versions have subsequent feature and safety changes |
-| `test/` | 76 archive test paths | All paths present; GitHub also has additional regressions |
+| Scope | Compared ZIP files | Match against GitHub `main` |
+|---|---:|---|
+| `android/` | 1,676 tracked files (including 1,631 vendored Whisper/ggml files) | **Exact raw Git blob hashes** after excluding 2 generated local files |
+| `ios/` | 40 tracked files | **Exact raw Git blob hashes**; 10 generated Flutter files excluded |
+| `macos/` | 28 tracked files | **Exact raw Git blob hashes**; 6 Flutter `ephemeral/` files excluded |
+| `windows/` | 18 tracked files | **Exact raw Git blob hashes** |
+| `linux/` | 10 tracked files | **Exact raw Git blob hashes** |
+| `web/` | 7 tracked files | **Exact raw Git blob hashes** |
+| `assets/` | 28 project assets | **Exact raw Git blob hashes** |
+| `docs/` | 17 documentation/screenshots/SVG files | **Match after Windows CRLF-to-LF normalization**; binary screenshots are exact |
+| Three GitHub issue/PR templates | 3 files | **Match after CRLF-to-LF normalization** |
+| `lib/` | 54 archive source paths | All paths present; GitHub versions include later features/safety fixes |
+| `test/` | 76 archive test paths | All present; GitHub also contains additional tests |
+
+Comparison method: for each platform scope, paths and Git blob SHA-1 values were sorted and aggregated into a 64-bit FNV-1a diagnostic fingerprint. Counts and fingerprints matched exactly between the normalized ZIP path list and GitHub's complete recursive tree. The fingerprint is a compact cross-check, **not** a cryptographic replacement for the underlying Git blob hashes. Excluded files are local generated artifacts, not application source.
 
 Representative Git blob evidence: `assets/templates/starter.mp4` = `7c1b647968cb6b`; `android/app/src/main/kotlin/com/example/cutpro/OfflineCaptionChannel.kt` = `4970a38642e2f5`; `docs/ARCHIVE_IMPORT.md` (normalized) = `2437ab35cb53f9`. The hashes shown here are shortened for readability; the CLI uses full hashes.
 
@@ -43,4 +50,4 @@ python3 tool/audit_source_archive.py \
   --report-json zip-diff.json
 ```
 
-The script returns nonzero when it sees missing/different source files or unsafe/duplicate paths, and classifies private/generated entries without extracting or uploading their contents. The audit report JSON is **local only**; review it before sharing. This record verifies the scopes listed above, **not** that every Android/iOS/native/platform path has been semantically reviewed or that the project is production-ready. Commit targets are not verification criteria.
+The script returns nonzero when it sees missing/different source files or unsafe/duplicate paths, and classifies private/generated entries without extracting or uploading their contents. The audit report JSON is **local only**; review it before sharing. This record verifies the listed **platform files and assets by content-addressed hashes**, not that all `lib/` and `test/` differences are semantically reconciled or that the project is production-ready. Content equality also cannot prove licensing, secure credentials, or real-device behavior. Commit targets are not verification criteria.
