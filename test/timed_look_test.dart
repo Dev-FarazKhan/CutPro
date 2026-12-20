@@ -43,7 +43,7 @@ void main() {
   test('invalid timed look kind falls back without crashing project recovery', () {
     final saved = draft.toJson();
     final items = (saved['timedLooks'] as List)
-        .map((entry) => Map<String, dynamic>.of(entry as Map))
+        .map((entry) => Map<String, dynamic>.from(entry as Map))
         .toList();
     items[0]['kind'] = 'unknown-kind';
     saved['timedLooks'] = items;
