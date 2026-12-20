@@ -54,3 +54,7 @@ Root README and .gitignore are managed in the destination repository. Installer 
 The later file `CutPro_Latest_20261220_111438.zip` (SHA-256 `2a928b84e4ad2afa33583a00b9905078907398f295ba3963d85444546a2ee325`) is a **post-import comparison source**, not a second baseline import. The compared tracked-platform snapshots match `main` by Git blob hashes: 1,676 Android files (including 1,631 vendored Whisper/ggml files), 40 iOS, 28 macOS, 18 Windows, 10 Linux, 7 web, and 28 assets. Generated local files were excluded; 17 project documentation files match after normalizing Windows line endings. Reviewed feature ports #20–#22 are preserved instead of overwriting them with older ZIP code.
 
 See [latest ZIP synchronization evidence](ZIP_SYNC_VERIFICATION_2026-12-20.md) and the read-only `tool/audit_source_archive.py` utility. This does not certify the full native/platform snapshot, release licenses or physical-device behavior.
+
+### Final 1,993-file ZIP reconciliation
+
+The definitive [December 20 manifest reconciliation](FINAL_ARCHIVE_RECONCILIATION_2026-12-20.md) compares all original ZIP file entries with the then-current GitHub `main` tree. It confirms that all 1,973 non-generated ZIP paths are represented (1,883 raw matches, 49 newline-normalized matches and 41 post-import content differences); 20 generated/machine-local files are excluded. The comparison does not replace code-review judgment, Android device testing or independent license clearance.
