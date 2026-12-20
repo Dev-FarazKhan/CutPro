@@ -55,13 +55,13 @@ A touch-first Android studio for turning raw footage into finished stories — f
 
 <div align="center">
 
-<h3>Up to 4K &nbsp; · &nbsp; Up to 60 fps &nbsp; · &nbsp; MP4 / H.264</h3>
+<h3>Up to 4K &nbsp; · &nbsp; Up to 120 fps at 1080p or below &nbsp; · &nbsp; MP4 / H.264</h3>
 
 **6 aspect ratios** &nbsp;·&nbsp; **Auto or manual bitrate** &nbsp;·&nbsp; **Android Gallery**
 
 </div>
 
-<sub>Selectable settings, subject to device and encoder support. Not every combination has been verified.</sub>
+<sub>Selectable settings, subject to device and encoder support. 90/120 fps export is experimental and restricted to 1080p or below; motion interpolation can be CPU-intensive. Not every combination has been verified on Android hardware.</sub>
 
 ## Engineering
 
@@ -115,11 +115,11 @@ Output: `build/app/outputs/flutter-apk/app-debug.apk`. Updating an installed app
 
 ## Quality & roadmap
 
-### Coming next — 120 FPS Motion Boost
+### Experimental — 120 FPS Motion Boost
 
-**30 FPS → 60 / 120 FPS** · Motion-compensated frame interpolation for smoother video, while preserving playback duration and audio synchronization.
+The export screen now offers **90 and 120 fps at 1080p or lower**, with a choice between standard frame conversion and FFmpeg motion-compensated interpolation. Interpolated frames are synthesized rather than native camera frames. Existing source audio is copied from the staging render.
 
-<sub>Planned feature, not yet implemented. Interpolated frames are synthesized, not native camera frames; availability will depend on device performance and encoder support.</sub>
+<sub>Still awaiting physical-device validation of temporal artifacts, timing, audio synchronization, thermal behavior, cancellation and encoder compatibility. High-cadence export is not release-cleared.</sub>
 
 - **Static analysis:** No issues reported (Dec 14, 2026).
 - **Android debug build:** Successful, developer-reported.
