@@ -4213,8 +4213,10 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
                   }),
             ]),
             if (!_state.trackHidden(EditorTrack.layers))
-            lane('Visual layers', Icons.layers_outlined, 36, CP.clipOverlay, [
-              for (final item in _state.overlays)
+              ...[
+              if (_state.overlays.isEmpty) lane('Overlay', Icons.layers_outlined, 36, CP.clipOverlay, []),
+              for (final (index, item) in _state.overlays.indexed)
+              lane('Overlay ${index + 1}', Icons.layers_outlined, 36, CP.clipOverlay, [
                 (start: item.startMs, end: item.endMs, label: item.label,
                   selected: _selectedOverlayId == item.id, art: null, film: null,
                   edit: _state.trackLocked(EditorTrack.layers) ? null : () => _makeTimelineRangeEdit(
@@ -4225,15 +4227,19 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
                   apply: (range, _) => _updateOverlay(item.copyWith(startMs: range.start, endMs: range.end)),
                   select: () {
                     setState(() {
+                      _selectedTextId = null;
                       _selectedOverlayId = item.id;
                       _activeTool = TimelineTool.stickers;
                     });
                     unawaited(_seekToMs(item.startMs));
                   }),
             ]),
+              ],
             if (!_state.trackHidden(EditorTrack.text))
-            lane('Text', Icons.title, 36, CP.clipText, [
-              for (final item in _state.textLayers.where((item) => !item.isCaption))
+              ...[
+              if (_timelineTitles.isEmpty) lane('Text', Icons.title, 36, CP.clipText, []),
+              for (final (index, item) in _timelineTitles.indexed)
+              lane('Text ${index + 1}', Icons.title, 36, CP.clipText, [
                 (start: item.startMs, end: item.endMs, label: item.text,
                   selected: _selectedTextId == item.id, art: null, film: null,
                   edit: _state.trackLocked(EditorTrack.text) ? null :
@@ -4241,12 +4247,14 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
                   apply: (range, _) => _updateTextItem(item.copyWith(startMs: range.start, endMs: range.end)),
                   select: () {
                     setState(() {
+                      _selectedOverlayId = null;
                       _selectedTextId = item.id;
                       _activeTool = item.isCaption ? TimelineTool.captions : TimelineTool.text;
                     });
                     unawaited(_seekToMs(item.startMs));
                   }),
             ]),
+              ],
             if (!_state.trackHidden(EditorTrack.text))
             lane('Captions', Icons.closed_caption_outlined, 36, CP.clipCaption, [
               for (final item in _state.textLayers.where((item) => item.isCaption))
