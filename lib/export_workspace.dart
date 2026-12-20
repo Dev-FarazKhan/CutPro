@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
 import 'editor_models.dart';
+import 'export_frame_rate.dart';
 import 'gallery_export_service.dart';
 import 'theme.dart';
 
@@ -18,6 +19,7 @@ class ExportSettingsScreen extends StatefulWidget {
 class _ExportSettingsScreenState extends State<ExportSettingsScreen> {
   late String _resolution = widget.project.resolution;
   late int _fps = widget.project.fps;
+  late bool _interpolate = widget.project.interpolateFrames;
   late int _bitrate = widget.project.exportBitrateKbps;
 
   @override
@@ -31,7 +33,9 @@ class _ExportSettingsScreenState extends State<ExportSettingsScreen> {
       '2160p',
       _resolution,
     };
-    final rates = <int>{24, 25, 30, 50, 60, _fps};
+    final rates = ExportFrameRate.options(_resolution);
+    final selectedRate = rates.contains(_fps) ? _fps : 30;
+    final canInterpolate = ExportFrameRate.supportsInterpolation(_resolution, selectedRate);
     final bitrates = <int>{0, 2000, 4000, 8000, 12000, 20000, 35000, _bitrate};
     return Scaffold(
       appBar: AppBar(title: const Text('Export')),
@@ -54,6 +58,7 @@ class _ExportSettingsScreenState extends State<ExportSettingsScreen> {
                 ),
                 const SizedBox(height: 24),
                 DropdownButtonFormField<String>(
+                  key: ValueKey('resolution-$_resolution'),
                   initialValue: _resolution,
                   isExpanded: true,
                   decoration: const InputDecoration(
@@ -70,20 +75,57 @@ class _ExportSettingsScreenState extends State<ExportSettingsScreen> {
                 ),
                 const SizedBox(height: 14),
                 DropdownButtonFormField<int>(
-                  initialValue: _fps,
+                  key: ValueKey('fps-$_resolution'),
+                  initialValue: selectedRate,
                   isExpanded: true,
                   decoration: const InputDecoration(
                     labelText: 'Frame rate',
                     prefixIcon: Icon(Icons.speed_outlined),
                   ),
                   items: [
-                    for (final value in rates)
-                      DropdownMenuItem(value: value, child: Text('$value fps')),
+                    for (final value in ExportFrameRate.options('1080p'))
+                      DropdownMenuItem(
+                        value: value,
+                        enabled: rates.contains(value),
+                        child: Text(rates.contains(value)
+                            ? '$value fps'
+                            : '$value fps · requires 1080p or lower'),
+                      ),
                   ],
                   onChanged: (value) {
                     if (value != null) setState(() => _fps = value);
                   },
                 ),
+                if (!rates.contains(120))
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('120 fps requires 1080p or lower'),
+                    trailing: TextButton(
+                      onPressed: () => setState(() {
+                        _resolution = '1080p';
+                        _fps = 120;
+                      }),
+                      child: const Text('Use 1080p'),
+                    ),
+                  ),
+                if (canInterpolate)
+                  DropdownButtonFormField<bool>(
+                    initialValue: _interpolate,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Frame conversion'),
+                    items: const [
+                      DropdownMenuItem(value: false, child: Text('Standard')),
+                      DropdownMenuItem(value: true, child: Text('Motion interpolation')),
+                    ],
+                    onChanged: (value) => setState(() => _interpolate = value ?? false),
+                  ),
+                if (selectedRate >= 90)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(canInterpolate && _interpolate
+                        ? 'Estimates intermediate frames on the CPU. This may take much longer.'
+                        : 'Repeats or drops frames to match the selected cadence.'),
+                  ),
                 const SizedBox(height: 14),
                 DropdownButtonFormField<int>(
                   initialValue: _bitrate,
@@ -130,7 +172,8 @@ class _ExportSettingsScreenState extends State<ExportSettingsScreen> {
                     context,
                     widget.project.copyWith(
                       resolution: _resolution,
-                      fps: _fps,
+                      fps: selectedRate,
+                      interpolateFrames: canInterpolate && _interpolate,
                       exportBitrateKbps: _bitrate,
                     ),
                   ),
