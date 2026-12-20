@@ -3,9 +3,11 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from zipfile import ZipFile
+from zipfile import ZipFile, ZipInfo
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import audit_source_archive as archive_audit
 from audit_source_archive import audit, classify_path, git_blob_hash
 
 
@@ -70,6 +72,59 @@ class ArchiveAuditTests(unittest.TestCase):
                 "private": 1,
             })
             self.assertEqual(report["github_tree_sha"], "tree-ref")
+
+    def test_control_characters_are_unsafe(self):
+        for value in ("lib/invalid\nname.dart", "lib/tab\tname.dart"):
+            self.assertEqual(classify_path(value)[1], "unsafe")
+
+    def test_case_insensitive_collisions_are_not_silently_overwritten(self):
+        with tempfile.TemporaryDirectory() as folder:
+            archive = Path(folder) / "duplicate-casing.zip"
+            with ZipFile(archive, "w") as dst:
+                dst.writestr("lib/Clip.dart", b"one")
+                dst.writestr("lib/clip.dart", b"two")
+            tree = {"sha": "tree", "truncated": False, "tree": [
+                {"type": "blob", "path": "lib/Clip.dart",
+                 "sha": git_blob_hash(b"one")},
+            ]}
+            report = audit(archive, tree)
+            self.assertEqual(report["counts"], {"duplicate": 1, "exact": 1})
+
+    def test_symbolic_link_is_rejected_without_reading_target(self):
+        with tempfile.TemporaryDirectory() as folder:
+            archive = Path(folder) / "symlink.zip"
+            member = ZipInfo("lib/link.dart")
+            member.create_system = 3
+            member.external_attr = (0o120777 << 16)
+            with ZipFile(archive, "w") as dst:
+                dst.writestr(member, b"../../credentials")
+            report = audit(archive, {
+                "sha": "tree", "truncated": False, "tree": [],
+            })
+            self.assertEqual(report["counts"], {"unsafe": 1})
+
+    def test_decompression_limits_do_not_read_large_entries(self):
+        with tempfile.TemporaryDirectory() as folder:
+            archive = Path(folder) / "large.zip"
+            with ZipFile(archive, "w") as dst:
+                dst.writestr("lib/a.dart", b"sample")
+            tree = {"sha": "tree", "truncated": False, "tree": []}
+            with patch.object(archive_audit, "MAX_MEMBER_BYTES", 2):
+                report = audit(archive, tree)
+            self.assertEqual(report["counts"], {"oversized": 1})
+            with patch.object(archive_audit, "MAX_ARCHIVE_SOURCE_BYTES", 3):
+                report = audit(archive, tree)
+            self.assertEqual(report["counts"], {"oversized": 1})
+
+    def test_rejects_archives_with_excessive_entries(self):
+        with tempfile.TemporaryDirectory() as folder:
+            archive = Path(folder) / "many.zip"
+            with ZipFile(archive, "w") as dst:
+                dst.writestr("lib/safe.dart", b"ok")
+                dst.writestr("lib/other.dart", b"ok")
+            with patch.object(archive_audit, "MAX_MEMBERS", 1):
+                with self.assertRaisesRegex(ValueError, "too many entries"):
+                    audit(archive, {"sha": "tree", "truncated": False, "tree": []})
 
     def test_rejects_partial_tree(self):
         with tempfile.TemporaryDirectory() as folder:
