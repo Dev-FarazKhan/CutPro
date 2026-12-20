@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Reconcile the complete latest project ZIP inventory (1,993 file entries): 1,883 exact matches, 49 line-ending-only matches, 41 intentionally divergent tracked files and 20 generated exclusions, with no missing shareable source paths.
 - Add a reproducible, read-only latest-ZIP vs GitHub tree audit with private/generated-file exclusions, line-ending-aware Git blob comparison, and regression checks in CI.
 - Verify content-addressed parity for the tracked Android (1,676 files), iOS (40), macOS (28), Windows (18), Linux (10), web (7) and asset (28) snapshots; preserve later GitHub improvements instead of blindly replacing them from an earlier ZIP.
 - Protect overlapping audio tracks from clipping using a delay-compensated mix limiter without automatic amplification.
