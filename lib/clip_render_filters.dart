@@ -108,6 +108,14 @@ class ClipRenderFilters {
     // animated position and opacity still use the full affine compositor.
     final scaledByFrame = animated && c.rotationDeg == 0 &&
         c.keyframes.every((point) => point.property == 'scale');
+    // Imported from the latest project ZIP: static Gaussian blur commutes
+    // with frame-cadence conversion, so avoid re-blurring duplicated frames.
+    // Preserve the original order when animation or additional filters matter.
+    final blurBeforeCadence = colorFilter == null &&
+        !animation.has('saturation') && !animation.has('hue') &&
+        !animation.has('lightness') && !animation.has('contrast') &&
+        !animation.has('vignette') && finishingFilters.length == 1 &&
+        finishingFilters.single.startsWith('gblur=');
     final filters = [
       if (c.smartReframe.isNotEmpty) ...[
         'setpts=PTS-STARTPTS',
@@ -132,6 +140,7 @@ class ClipRenderFilters {
             ? 'setpts=(PTS-STARTPTS)/${c.speed}'
             : c.speedCurve.videoFilter(c.rawDurationMs),
       ],
+      if (blurBeforeCadence) finishingFilters.single,
       'fps=$fps',
       if (animation.has('saturation') || animation.has('hue'))
         "hue=s='${animation.expression('saturation', 't')}':h='${animation.expression('hue', 't')}'",
@@ -140,7 +149,7 @@ class ClipRenderFilters {
       if (animation.has('vignette'))
         "vignette=angle='${animation.expression('vignette', 't')}':eval=frame:dither=0",
       ?colorFilter,
-      ...finishingFilters,
+      if (!blurBeforeCadence) ...finishingFilters,
       if (!animated)
         'scale=${math.max(2, (w * c.scale / 2).round() * 2)}:${math.max(2, (h * c.scale / 2).round() * 2)}',
       'format=rgba',
