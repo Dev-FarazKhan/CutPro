@@ -4266,14 +4266,17 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
                   select: () {
                     setState(() {
                       _selectedTextId = item.id;
+                      _selectedOverlayId = null;
                       _activeTool = item.isCaption ? TimelineTool.captions : TimelineTool.text;
                     });
                     unawaited(_seekToMs(item.startMs));
                   }),
             ]),
             if (!_state.trackHidden(EditorTrack.audio))
-            lane('Audio', Icons.audiotrack, 40, CP.clipAudio, [
-              for (final item in _state.audioTracks)
+              ...[
+              if (_state.audioTracks.isEmpty) lane('Audio', Icons.audiotrack, 40, CP.clipAudio, []),
+              for (final (index, item) in _state.audioTracks.indexed)
+              lane('Audio ${index + 1}', Icons.audiotrack, 40, CP.clipAudio, [
                 (start: item.startMs, end: item.startMs + item.durationMs, label: item.title,
                   selected: _selectedAudioId == item.id, art: () => _timelineMedia.waveform(item, duration), film: null,
                   edit: _state.trackLocked(EditorTrack.audio) ? null : () => _makeTimelineRangeEdit(
@@ -4293,11 +4296,33 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
                   select: () {
                     setState(() {
                       _activeTool = TimelineTool.audio;
+                      _selectedTextId = null;
+                      _selectedOverlayId = null;
                       _selectedAudioId = item.id;
                     });
                     unawaited(_seekToMs(item.startMs));
                   }),
-            ]),
+              ],
+            for (final item in _state.timedLooks)
+              lane(item.kind.name, Icons.auto_awesome_outlined, 36, CP.primary, [
+                (start: item.startMs, end: item.endMs, label: item.preset,
+                  selected: _selectedLookId == item.id, art: null, film: null,
+                  edit: item.locked ? null : () => _makeTimelineRangeEdit(item.startMs, item.endMs),
+                  apply: (range, _) => _storeTimedLook(item.copyWith(startMs: range.start, endMs: range.end)),
+                  select: () {
+                    setState(() {
+                      _selectedLookId = item.id;
+                      _activeTool = switch (item.kind) {
+                        TimedLookKind.effect => TimelineTool.effects,
+                        TimedLookKind.filter => TimelineTool.filters,
+                        TimedLookKind.adjustment => TimelineTool.adjust,
+                      };
+                      _selectedTextId = null;
+                      _selectedOverlayId = null;
+                    });
+                    unawaited(_seekToMs(item.startMs));
+                  }),
+              ]),
             ])),
           ),
         )),
@@ -4306,13 +4331,22 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
           child: Column(children: [
             laneHeader('Video', Icons.movie_outlined, 46, TimelineTool.edit),
             if (!_state.trackHidden(EditorTrack.layers))
-              laneHeader('Overlay', Icons.layers_outlined, 36, TimelineTool.stickers),
+              for (var i = 0; i < math.max(1, _state.overlays.length); i++)
+                laneHeader('Overlay', Icons.layers_outlined, 36, TimelineTool.stickers),
             if (!_state.trackHidden(EditorTrack.text)) ...[
-              laneHeader('Text', Icons.title, 36, TimelineTool.text),
+              for (var i = 0; i < math.max(1, _timelineTitles.length); i++)
+                laneHeader('Text', Icons.title, 36, TimelineTool.text),
               laneHeader('Captions', Icons.closed_caption_outlined, 36, TimelineTool.captions),
             ],
             if (!_state.trackHidden(EditorTrack.audio))
-              laneHeader('Audio', Icons.audiotrack, 40, TimelineTool.audio),
+              for (var i = 0; i < math.max(1, _state.audioTracks.length); i++)
+                laneHeader('Audio', Icons.audiotrack, 40, TimelineTool.audio),
+            for (final item in _state.timedLooks)
+              laneHeader(item.kind.name, Icons.auto_awesome_outlined, 36, switch (item.kind) {
+                TimedLookKind.effect => TimelineTool.effects,
+                TimedLookKind.filter => TimelineTool.filters,
+                TimedLookKind.adjustment => TimelineTool.adjust,
+              }),
           ]),
         ),
         Positioned(
