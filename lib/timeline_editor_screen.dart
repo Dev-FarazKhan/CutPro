@@ -3445,9 +3445,7 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
                     ),
                   ),
                   Expanded(child: SingleChildScrollView(
-                    child: SingleChildScrollView(
-                      child: SizedBox(height: _timelineTracksHeight, child: _buildTimelineTracks()),
-                    ),
+                    child: SizedBox(height: _timelineTracksHeight, child: _buildTimelineTracks()),
                   )),
                 ],
               ),
