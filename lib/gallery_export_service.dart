@@ -545,7 +545,7 @@ class GalleryExportService {
         final filters = AudioMixTrack.filterGraph(audioTracks, timeline.durationMs, neuralModel: neuralModel);
         args.addAll(['-filter_complex_threads', '1', '-filter_complex', filters.join(';'),
           '-map', '0:v:0', '-map', '[mix]', '-c:v', 'copy', '-c:a', 'aac',
-          '-ar', '48000', '-ac', '2', '-movflags', '+faststart', output.path]);
+          '-ar', '48000', '-ac', '2', '-movflags', '+faststart', composition.path]);
         final mix = await job.encode(args, 'Mixing audio', .92, .96, timeline.durationMs);
         if (!ReturnCode.isSuccess(await mix.getReturnCode())) {
           if (await output.exists()) await output.delete();
