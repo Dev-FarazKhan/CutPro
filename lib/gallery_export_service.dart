@@ -6,6 +6,7 @@ import 'package:gal/gal.dart';
 import 'package:path_provider/path_provider.dart';
 import 'audio_mix.dart';
 import 'editor_models.dart';
+import 'export_frame_rate.dart';
 import 'rendered_video_verifier.dart';
 import 'video_timeline.dart';
 import 'clip_render_filters.dart';
@@ -138,7 +139,7 @@ class GalleryExportService {
   }) => _render(project, publish: true, job: job);
 
   static Future<GalleryExportResult> renderPreview(EditorProjectState project, RenderJob job) =>
-      _render(project.copyWith(resolution: '480p', exportBitrateKbps: 0), publish: false, job: job);
+      _render(project.copyWith(resolution: '480p', fps: math.min(project.fps, 60), interpolateFrames: false, exportBitrateKbps: 0), publish: false, job: job);
 
   static List<String> _videoRate(int kbps) =>
       kbps == 0 ? ['-crf', '20'] : ['-b:v', '${kbps}k'];
@@ -197,6 +198,7 @@ class GalleryExportService {
         return _failure('Invalid or unsupported text layer.');
       }
       final media = <String, ({bool hasAudio, int durationMs})>{};
+      final sourceRates = <double>[];
       for (final path in timeline.spans.map((span) => span.path).toSet()) {
         job.check();
         if (path.isEmpty || !await File(path).exists()) {
@@ -209,6 +211,10 @@ class GalleryExportService {
             duration <= 0 || !info.getStreams().any((s) => s.getType() == 'video')) {
           return _failure('Cannot read a timeline video.');
         }
+        final videoProperties = info.getStreams()
+            .firstWhere((stream) => stream.getType() == 'video')
+            .getAllProperties();
+        sourceRates.add(ExportFrameRate.parseRate(videoProperties?['avg_frame_rate']));
         media[path] = (
           hasAudio: info.getStreams().any((s) => s.getType() == 'audio'),
           durationMs: (duration * 1000).ceil(),
@@ -265,6 +271,15 @@ class GalleryExportService {
           (project.exportBitrateKbps != 0 && project.exportBitrateKbps < 250)) {
         return _failure('Unsupported resolution, frame rate or target bitrate.');
       }
+      final targetFps = project.fps;
+      final interpolate = project.interpolateFrames;
+      if ((targetFps > 60 && !ExportFrameRate.options(project.resolution).contains(targetFps)) ||
+          (interpolate && !ExportFrameRate.supportsInterpolation(project.resolution, targetFps))) {
+        return _failure('This resolution and frame-rate combination is unavailable.');
+      }
+      final baseFps = ExportFrameRate.interpolationBase(sourceRates);
+      final generateFrames = interpolate && baseFps < targetFps;
+      if (generateFrames) project = project.copyWith(fps: baseFps);
       final w = ratio >= 1 ? (size * ratio / 2).round() * 2 : size;
       final h = ratio >= 1 ? size : (size / ratio / 2).round() * 2;
       final bg = (project.backgroundColor.toARGB32() & 0xffffff)
@@ -402,10 +417,13 @@ class GalleryExportService {
       final manifest = File('${work.path}/concat.txt');
       await manifest.writeAsString(assembly.map((n) => "file '$n'").join('\n'));
       output = File('${exports.path}/CutPro_${DateTime.now().microsecondsSinceEpoch}.mp4');
+      final composition = generateFrames
+          ? File('${work.path}/before_interpolation.mp4') : output;
       final needsLayers = project.textLayers.isNotEmpty || project.overlays.isNotEmpty;
       final assembled = needsLayers || audioTracks.isNotEmpty
-          ? File('${work.path}/assembled.mp4') : output;
-      final layered = audioTracks.isEmpty ? output : File('${work.path}/layered.mp4');
+          ? File('${work.path}/assembled.mp4') : composition;
+      final layered = audioTracks.isEmpty ? composition
+          : File('${work.path}/layered.mp4');
       final result = await job.encode(['-y','-f','concat',
         '-safe','1','-i',manifest.path,'-c','copy','-movflags','+faststart',assembled.path],
         'Joining timeline', .72, .76, timeline.durationMs);
@@ -534,6 +552,20 @@ class GalleryExportService {
           return _failure('Could not mix the timeline audio.');
         }
       }
+      if (generateFrames) {
+        job.check();
+        final generated = await job.encode([
+          '-y', '-i', composition.path, '-filter_threads', '2',
+          '-vf', ExportFrameRate.motionFilter(targetFps, timeline.durationMs),
+          '-map', '0:v:0', '-map', '0:a:0',
+          '-c:v', 'libx264', '-preset', 'veryfast',
+          ..._videoRate(project.exportBitrateKbps), '-pix_fmt', 'yuv420p',
+          '-c:a', 'copy', '-movflags', '+faststart', output.path,
+        ], 'Generating intermediate frames', .96, .97, timeline.durationMs);
+        if (!ReturnCode.isSuccess(await generated.getReturnCode())) {
+          return _failure('Motion interpolation failed. Try standard conversion or a lower resolution.');
+        }
+      }
       if (!await output.exists() || await output.length() == 0) {
         if(await output.exists()) await output.delete();
         return _failure('Could not assemble rendered clips.');
@@ -546,7 +578,7 @@ class GalleryExportService {
         renderedProbe.getMediaInformation()?.getAllProperties(),
         width: w,
         height: h,
-        fps: project.fps,
+        fps: targetFps,
         timelineMs: project.totalTimelineMs,
         clipCount: project.clips.length,
       )) {
