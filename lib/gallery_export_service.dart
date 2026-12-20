@@ -115,13 +115,67 @@ class GalleryExportService {
     return scaled;
   }
 
-  static String? _colorFilter(EditorProjectState project) {
+  static const timedAdjustments = [
+    'Exposure up', 'Exposure down', 'Contrast', 'Saturation',
+  ];
+
+  /// Applies independently timed visual looks to the encoded video stream.
+  static String timedLookGraph(List<TimedLookItem> looks, {
+    required String input,
+    required String output,
+  }) {
+    final parts = <String>[];
+    var current = input;
+    for (final (index, item) in looks.indexed) {
+      final next = 'timed_out_$index';
+      final gate =
+          ":enable='gte(t,${_seconds(item.startMs)})*lt(t,${_seconds(item.endMs)})'";
+      if (item.kind == TimedLookKind.filter) {
+        final matrix = _colorFilter(EditorProjectState(
+          id: '', title: '', videoPath: '', rawVideoDurationMs: 0,
+          filterPreset: item.preset,
+        ), intensity: item.intensity);
+        if (matrix == null) continue;
+        final clean = 'timed_clean_$index';
+        final source = 'timed_source_$index';
+        final colored = 'timed_color_$index';
+        parts.add('[$current]split[$clean][$source]');
+        parts.add('[$source]$matrix,format=yuv420p[$colored]');
+        parts.add('[$clean][$colored]overlay=format=yuv420$gate[$next]');
+      } else {
+        final amount = item.intensity;
+        final filters = item.kind == TimedLookKind.effect
+            ? RenderLook(ColorAdjustments(effectIntensity: amount), item.preset).filters()
+            : [
+                switch (item.preset) {
+                  'Exposure up' => 'eq=brightness=${amount * .18}',
+                  'Exposure down' => 'eq=brightness=${-amount * .18}',
+                  'Contrast' => 'eq=contrast=${1 + amount * .6}',
+                  'Saturation' => 'eq=saturation=${1 + amount}',
+                  _ => throw const FormatException('Unsupported timed adjustment.'),
+                },
+              ];
+        if (filters.isEmpty) continue;
+        parts.add('[$current]${filters.map((filter) => '$filter$gate').join(',')}[$next]');
+      }
+      current = next;
+    }
+    parts.add('[$current]format=yuv420p[$output]');
+    return parts.join(';');
+  }
+
+  static String? _colorFilter(EditorProjectState project, {double intensity = 1}) {
     if (project.filterPreset == 'None' && project.adjustments.brightness == 0 &&
         project.adjustments.contrast == 1 && project.adjustments.exposure == 0 &&
         project.adjustments.saturation == 1) {
       return null;
     }
-    final m = colorMatrix(project);
+    final target = colorMatrix(project);
+    final m = [
+      for (var i = 0; i < target.length; i++)
+        (i % 6 == 0 ? 1.0 : 0.0) * (1 - intensity) +
+            target[i] * intensity,
+    ];
     String channel(int row) {
       final i = row * 5;
       return 'clip(${m[i]}*r(X,Y)+${m[i+1]}*g(X,Y)+${m[i+2]}*b(X,Y)+${m[i+4]},0,255)';
@@ -174,6 +228,22 @@ class GalleryExportService {
       final timeline = VideoTimeline(project);
       if (timeline.spans.isEmpty) {
         return _failure('Import a valid video first.');
+      }
+      final timedLooks = project.activeTimedLooks
+          .where((item) => item.intensity != 0 && item.preset != 'None')
+          .toList();
+      final invalidLook = timedLooks.any((item) {
+        final presets = switch (item.kind) {
+          TimedLookKind.effect => RenderLook.effects,
+          TimedLookKind.filter => filterPresets,
+          TimedLookKind.adjustment => timedAdjustments,
+        };
+        return item.startMs < 0 || item.endMs <= item.startMs ||
+            !item.intensity.isFinite || item.intensity < 0 ||
+            item.intensity > 1 || !presets.contains(item.preset);
+      });
+      if (invalidLook) {
+        return _failure('A timed visual layer has invalid settings.');
       }
       final a = project.adjustments;
       final look = RenderLook(a, project.effectPreset);
@@ -419,7 +489,7 @@ class GalleryExportService {
       output = File('${exports.path}/CutPro_${DateTime.now().microsecondsSinceEpoch}.mp4');
       final composition = generateFrames
           ? File('${work.path}/before_interpolation.mp4') : output;
-      final needsLayers = project.textLayers.isNotEmpty || project.overlays.isNotEmpty;
+      final needsLayers = project.textLayers.isNotEmpty || project.overlays.isNotEmpty || timedLooks.any((item) => item.startMs < timeline.durationMs);
       final assembled = needsLayers || audioTracks.isNotEmpty
           ? File('${work.path}/assembled.mp4') : composition;
       final layered = audioTracks.isEmpty ? composition
@@ -439,6 +509,17 @@ class GalleryExportService {
         final captionTiles = <File>[];
         final filters = <String>[];
         var previous = '0:v:0';
+        if (batch == 0) {
+          final visible = timedLooks
+              .where((item) => item.startMs < timeline.durationMs)
+              .toList();
+          if (visible.isNotEmpty) {
+            filters.add(timedLookGraph(
+              visible, input: '0:v:0', output: 'timedlooks',
+            ));
+            previous = 'timedlooks';
+          }
+        }
         var input = 1;
         for (final item in batch == 0 ? project.overlays : const <OverlayLayerItem>[]) {
           job.check();
