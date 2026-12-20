@@ -15,7 +15,13 @@ import hashlib
 import json
 from collections import Counter
 from pathlib import Path
+from stat import S_IFMT, S_IFLNK
 from zipfile import ZipFile
+
+# Explicit decompression limits keep the read-only check safe on untrusted ZIPs.
+MAX_MEMBERS = 20_000
+MAX_MEMBER_BYTES = 64 * 1024 * 1024
+MAX_ARCHIVE_SOURCE_BYTES = 512 * 1024 * 1024
 
 PRIVATE_BASENAMES = {
     ".env", "google-services.json", "googleservice-info.plist",
@@ -47,7 +53,7 @@ def classify_path(raw: str) -> tuple[str, str]:
     components = name.split("/")
     if not name or name.startswith("/") or any(
         part in ("", ".", "..") for part in components
-    ) or "\x00" in name or ":" in components[0]:
+    ) or any(ord(char) < 32 or ord(char) == 127 for char in name) or ":" in components[0]:
         return name, "unsafe"
     lowercase = [part.lower() for part in components]
     base = lowercase[-1]
@@ -77,6 +83,14 @@ def git_blob_hash(data: bytes) -> str:
     ).hexdigest()
 
 
+def file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
 def audit(archive: Path, tree: dict) -> dict:
     if tree.get("truncated") is not False or not isinstance(tree.get("tree"), list):
         raise ValueError("A complete (non-truncated) GitHub recursive tree is required")
@@ -89,20 +103,37 @@ def audit(archive: Path, tree: dict) -> dict:
     }
     findings = []
     seen = set()
+    source_bytes = 0
     with ZipFile(archive) as source:
+        if len(source.infolist()) > MAX_MEMBERS:
+            raise ValueError("ZIP contains too many entries to audit safely")
         for entry in source.infolist():
             if entry.is_dir() or entry.filename.endswith(("/", "\\")):
                 continue
             name, policy = classify_path(entry.filename)
-            if name in seen:
+            identity = name.casefold()
+            if identity in seen:
                 findings.append({"path": name, "status": "duplicate"})
                 continue
-            seen.add(name)
+            seen.add(identity)
+            if entry.create_system == 3 and S_IFMT(entry.external_attr >> 16) == S_IFLNK:
+                findings.append({"path": name, "status": "unsafe"})
+                continue
             if policy != "source":
                 findings.append({"path": name, "status": policy})
                 continue
-            # Read only the current entry. ZIP names are never used for extraction.
-            payload = source.read(entry)
+            if (entry.file_size > MAX_MEMBER_BYTES or
+                    source_bytes + entry.file_size > MAX_ARCHIVE_SOURCE_BYTES):
+                findings.append({"path": name, "status": "oversized"})
+                continue
+            # Bound decompression even if the ZIP metadata reports a wrong size.
+            with source.open(entry) as handle:
+                payload = handle.read(MAX_MEMBER_BYTES + 1)
+            if len(payload) > MAX_MEMBER_BYTES or (
+                    source_bytes + len(payload) > MAX_ARCHIVE_SOURCE_BYTES):
+                findings.append({"path": name, "status": "oversized"})
+                continue
+            source_bytes += len(payload)
             own = git_blob_hash(payload)
             target = remote.get(name)
             if target is None:
@@ -121,7 +152,7 @@ def audit(archive: Path, tree: dict) -> dict:
     counts = dict(sorted(Counter(entry["status"] for entry in findings).items()))
     return {
         "archive_name": archive.name,
-        "archive_sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
+        "archive_sha256": file_sha256(archive),
         "github_tree_sha": tree.get("sha"),
         "counts": counts,
         "findings": findings,
@@ -144,14 +175,14 @@ def main() -> int:
     print("GitHub tree SHA:", report["github_tree_sha"])
     print("Files:", report["counts"])
     attention = {
-        "missing", "different", "unsafe", "duplicate", "private"
+        "missing", "different", "unsafe", "duplicate", "private", "oversized"
     }
     for item in report["findings"]:
         if item["status"] in attention:
             print(item["status"] + ":", item["path"])
     return 2 if any(
         report["counts"].get(key, 0)
-        for key in ("missing", "different", "unsafe", "duplicate")
+        for key in ("missing", "different", "unsafe", "duplicate", "oversized")
     ) else 0
 
 
