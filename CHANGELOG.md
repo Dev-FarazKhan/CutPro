@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a reproducible, read-only latest-ZIP vs GitHub tree audit with private/generated-file exclusions, line-ending-aware Git blob comparison, and regression checks in CI.
+- Verify content-addressed parity for the tracked Android (1,676 files), iOS (40), macOS (28), Windows (18), Linux (10), web (7) and asset (28) snapshots; preserve later GitHub improvements instead of blindly replacing them from an earlier ZIP.
 - Protect overlapping audio tracks from clipping using a delay-compensated mix limiter without automatic amplification.
 - Preserve complete phrases when native word timings overlap or exceed their phrase; order recognized cues before timeline assembly.
 - Validate caption window parameters and keep seam context bounded to the timeline.

@@ -51,6 +51,8 @@ jobs:
               sys.exit(1)
           print("Required files and private configuration filename checks passed.")
           PY
+      - name: Test source archive audit safeguards
+        run: python3 -m unittest discover -s tool -p 'test_audit_source_archive.py' -v
 
   flutter:
     name: Flutter analysis and tests
