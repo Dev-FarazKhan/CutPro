@@ -113,6 +113,12 @@ Output: `build/app/outputs/flutter-apk/app-debug.apk`. Updating an installed app
 
 </details>
 
+## Latest source archive coverage
+
+The provided December 20 CutPro project ZIP has been reconciled against GitHub: **all 1,973 shareable file paths are present** in the repository, including 54 Flutter source and 76 original test files. The remaining 20 ZIP entries are generated or local-machine files and are deliberately excluded. The current repository intentionally retains 41 files whose contents differ from the ZIP because of subsequent development; this is not a byte-identical snapshot or production release certification.
+
+[Read the file-by-file reconciliation and exclusions](docs/FINAL_ARCHIVE_RECONCILIATION_2026-12-20.md) · [Reproduce the check locally](tool/audit_source_archive.py)
+
 ## Quality & roadmap
 
 ### Experimental — 120 FPS Motion Boost
