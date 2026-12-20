@@ -12,6 +12,22 @@ void main() {
   test('high frame rates and interpolation respect the resolution policy', () {
     expect(ExportFrameRate.options('1080p'), [24, 25, 30, 50, 60, 90, 120]);
     expect(ExportFrameRate.options('2160p'), [24, 25, 30, 50, 60]);
+    expect(ExportFrameRate.options('1440p'), [24, 25, 30, 50, 60]);
+    for (final unsupported in ['4K', '4K UHD', '4320p', 'bogus', '']) {
+      expect(ExportFrameRate.options(unsupported), [24, 25, 30, 50, 60],
+          reason: 'Unsupported profiles must never offer 120 fps');
+      expect(ExportFrameRate.supportsInterpolation(unsupported, 120), isFalse);
+    }
+    for (final resolution in ['360p', '480p', '720p', '1080p']) {
+      expect(ExportFrameRate.supportsInterpolation(resolution, 120), isTrue);
+    }
+    expect(ExportFrameRate.parseRate('1/2/3'), 0);
+    expect(ExportFrameRate.parseRate('1/0'), 0);
+    expect(ExportFrameRate.parseRate('NaN'), 0);
+    expect(ExportFrameRate.parseRate('Infinity'), 0);
+    expect(ExportFrameRate.interpolationBase([
+      double.nan, double.infinity, 29.97,
+    ]), 30);
     expect(ExportFrameRate.parseRate('60000/1001'), closeTo(59.94, .01));
     expect(ExportFrameRate.interpolationBase([29.97, 59.94]), 60);
   });
