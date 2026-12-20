@@ -980,6 +980,7 @@ class EditorProjectState {
     this.effectPreset = 'None',
     this.resolution = '1080p',
     this.fps = 60,
+    this.interpolateFrames = false,
     this.exportBitrateKbps = 0,
     this.exportFormat = 'MP4',
     this.backgroundColor = const Color(0xFF0A0A0C),
@@ -1007,6 +1008,7 @@ class EditorProjectState {
   final String effectPreset;
   final String resolution;
   final int fps;
+  final bool interpolateFrames;
   final int exportBitrateKbps;
   final String exportFormat;
   final Color backgroundColor;
@@ -1071,6 +1073,7 @@ class EditorProjectState {
     String? effectPreset,
     String? resolution,
     int? fps,
+    bool? interpolateFrames,
     int? exportBitrateKbps,
     String? exportFormat,
     Color? backgroundColor,
@@ -1099,6 +1102,7 @@ class EditorProjectState {
       effectPreset: effectPreset ?? this.effectPreset,
       resolution: resolution ?? this.resolution,
       fps: fps ?? this.fps,
+      interpolateFrames: interpolateFrames ?? this.interpolateFrames,
       exportBitrateKbps: exportBitrateKbps ?? this.exportBitrateKbps,
       exportFormat: exportFormat ?? this.exportFormat,
       backgroundColor: backgroundColor ?? this.backgroundColor,
@@ -1132,6 +1136,7 @@ class EditorProjectState {
     'effectPreset': effectPreset,
     'resolution': resolution,
     'fps': fps,
+    'interpolateFrames': interpolateFrames,
     'exportBitrateKbps': exportBitrateKbps,
     'exportFormat': exportFormat,
     'backgroundColor': backgroundColor.toARGB32(),
@@ -1165,6 +1170,7 @@ class EditorProjectState {
       effectPreset: _s(m['effectPreset'], 'None'),
       resolution: _s(m['resolution'], '1080p'),
       fps: _i(m['fps'], 60).clamp(1, 240),
+      interpolateFrames: m['interpolateFrames'] == true,
       exportBitrateKbps: _i(m['exportBitrateKbps'], 0).clamp(0, 100000),
       exportFormat: _s(m['exportFormat'], 'MP4'),
       // 'bgColor' is the key used by the old (schema 1) format.
