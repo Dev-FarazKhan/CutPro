@@ -19,11 +19,13 @@
 
 A touch-first Android studio for turning raw footage into finished stories — from media import and multi-track editing to captions, color, sound and Gallery export.
 
-<p align="center">
-  <a href="docs/screenshots/sign-in.webp"><img src="docs/screenshots/framed-sign-in.svg" width="31%" alt="01 — Sign in: email, Google or guest"></a>
-  <a href="docs/screenshots/export-settings.webp"><img src="docs/screenshots/framed-export-settings.svg" width="31%" alt="02 — Export workspace: resolution, frame rate and bitrate"></a>
-  <a href="docs/screenshots/export-resolution.webp"><img src="docs/screenshots/framed-export-resolution.svg" width="31%" alt="03 — Output resolution: 360p to 2160p options"></a>
-</p>
+<table align="center">
+  <tr>
+    <td width="33%" align="center"><a href="docs/screenshots/sign-in.webp"><img src="docs/screenshots/framed-sign-in.svg" width="220" alt="Sign in: email, Google or guest"></a></td>
+    <td width="33%" align="center"><a href="docs/screenshots/export-settings.webp"><img src="docs/screenshots/framed-export-settings.svg" width="220" alt="Export workspace"></a></td>
+    <td width="33%" align="center"><a href="docs/screenshots/export-resolution.webp"><img src="docs/screenshots/framed-export-resolution.svg" width="220" alt="Output resolution"></a></td>
+  </tr>
+</table>
 
 <p align="center"><a href="docs/screenshots/README.md"><strong>Explore the complete Android gallery →</strong></a><br><sub>Real baseline Android screenshots in presentation frames. Click a card for the original capture.</sub></p>
 
