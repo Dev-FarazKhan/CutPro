@@ -3191,7 +3191,10 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
                 key: const ValueKey('editor-video-canvas'),
                 color: Colors.black,
                 padding: const EdgeInsets.symmetric(horizontal: 2),
-                child: Center(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _clearCanvasSelection,
+                  child: Center(
                   child: AspectRatio(
                     aspectRatio:
                     _state.aspectRatioValue,
@@ -3200,12 +3203,8 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
                         final w = box.maxWidth;
                         final h = box.maxHeight;
                         return GestureDetector(
-                          onTap: () {
-                            setState(() {
-                              _selectedTextId = null;
-                              _selectedOverlayId = null;
-                            });
-                          },
+                          behavior: HitTestBehavior.opaque,
+                          onTap: _clearCanvasSelection,
                           onPanUpdate: (details) {
                             if (clip == null || clip.id != previewClip?.id) return;
                             final nx = (clip.posX +
@@ -3311,6 +3310,7 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
                         );
                       },
                     ),
+                  ),
                   ),
                 ),
               ),
@@ -3445,7 +3445,9 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
                     ),
                   ),
                   Expanded(child: SingleChildScrollView(
-                    child: SizedBox(height: 210, child: _buildTimelineTracks()),
+                    child: SingleChildScrollView(
+                      child: SizedBox(height: _timelineTracksHeight, child: _buildTimelineTracks()),
+                    ),
                   )),
                 ],
               ),
@@ -3885,6 +3887,23 @@ class _TimelineEditorScreenState extends State<TimelineEditorScreen>
           ),
       ]),
     );
+  }
+
+  List<TextLayerItem> get _timelineTitles =>
+      _state.textLayers.where((item) => !item.isCaption).toList();
+
+  double get _timelineTracksHeight => 62.0 + 36.0 * _state.timedLooks.length +
+      (_state.trackHidden(EditorTrack.layers) ? 0.0 : 36.0 * math.max(1, _state.overlays.length)) +
+      (_state.trackHidden(EditorTrack.text) ? 0.0 : 36.0 * (1 + math.max(1, _timelineTitles.length))) +
+      (_state.trackHidden(EditorTrack.audio) ? 0.0 : 40.0 * math.max(1, _state.audioTracks.length));
+
+  void _clearCanvasSelection() {
+    if (_selectedTextId == null && _selectedOverlayId == null) return;
+    setState(() {
+      _selectedTextId = null;
+      _selectedOverlayId = null;
+      _activeTool = TimelineTool.edit;
+    });
   }
 
   Widget _buildTimelineTracks() {
