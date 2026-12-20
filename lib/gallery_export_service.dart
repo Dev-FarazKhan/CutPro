@@ -161,7 +161,7 @@ class GalleryExportService {
   static Future<GalleryExportResult> _render(EditorProjectState sourceProject, {
     required bool publish, required RenderJob job,
   }) async {
-    final project = sourceProject.copyWith(
+    var project = sourceProject.copyWith(
       textLayers: sourceProject.trackHidden(EditorTrack.text) ? [] : sourceProject.textLayers,
       overlays: sourceProject.trackHidden(EditorTrack.layers) ? [] : sourceProject.overlays,
       audioTracks: sourceProject.trackHidden(EditorTrack.audio) ? [] : sourceProject.audioTracks,
